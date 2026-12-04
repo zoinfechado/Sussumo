@@ -75,7 +75,9 @@ push na `main` publica de novo sozinho.
 ## 4. Ajustes no Supabase
 
 1. **SQL Editor**: rode, nesta ordem, os arquivos de `supabase/migrations/`:
-   `20261204120000_profiles.sql` e depois `20261204140000_admin_role.sql`.
+   `20261204120000_profiles.sql`, `20261204140000_admin_role.sql` e
+   `20261204160000_cursos.sql`. Cada arquivo roda uma vez só. O último cria as
+   tabelas de cursos e certificados e o bucket `materiais` no Storage.
 2. **Authentication > Sign In / Providers**: desligue
    **Allow new users to sign up**. O site não tem tela de cadastro, mas sem
    isso alguém poderia criar conta direto pela API do Supabase.
@@ -93,13 +95,20 @@ push na `main` publica de novo sozinho.
 Por enquanto o site não envia e-mails, então não precisa configurar modelos
 de e-mail nem SMTP.
 
+Os arquivos das aulas (vídeos, PDFs) vão para o Storage do Supabase. No plano
+gratuito cada arquivo pode ter até 50 MB e o total é 1 GB. Para vídeos longos,
+prefira subir no YouTube como **Não listado** e colar o link na aula.
+
 ## 5. Conferir
 
 1. Abra o domínio: deve aparecer a tela **Entrar**.
-2. Entre com a conta de administrador. No topo aparece **Administração**.
-3. Em **Administração**, crie uma conta de aluno de teste.
-4. Saia e entre com a conta do aluno: ele vê a **Área do aluno**, sem o link
-   de administração.
+2. Entre com a conta de administrador. No topo aparecem **Cursos** e **Alunos**.
+3. Em **Alunos**, crie uma conta de aluno de teste.
+4. Em **Cursos**, crie um curso, adicione aulas, matricule o aluno de teste e
+   marque **Publicado**.
+5. Saia e entre com a conta do aluno: conclua as aulas e gere o certificado.
+6. Confira o código do certificado em **Verificar certificado**, na página
+   inicial.
 
 ## Se der erro
 
@@ -111,9 +120,9 @@ de e-mail nem SMTP.
   de ambiente faltando.
 - **Tela com erro "Supabase não configurado"**: faltou alguma variável do
   passo 3. Preencha e use **Save and redeploy**.
-- **"Defina SUPABASE_SERVICE_ROLE_KEY" na Administração**: falta a chave
+- **"Defina SUPABASE_SERVICE_ROLE_KEY" em Alunos ou Cursos**: falta a chave
   service_role no passo 3.
-- **O link Administração não aparece**: o passo 4.3 não foi feito para essa
+- **Os links Cursos e Alunos não aparecem**: o passo 4.3 não foi feito para essa
   conta, ou a migração `20261204140000_admin_role.sql` não foi rodada.
 - **Erro 403 depois de publicar de novo**: faça outro **Redeploy**; a Hostinger
   recria o `.htaccess`. Não edite esse arquivo à mão.

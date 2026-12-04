@@ -14,9 +14,14 @@ async function Account({ from }: { from: string }) {
           Área do aluno
         </Link>
         {viewer.isAdmin ? (
-          <Link href="/admin" aria-current={from === "/admin" ? "page" : undefined}>
-            Administração
-          </Link>
+          <>
+            <Link href="/admin/cursos" aria-current={from === "/admin/cursos" ? "page" : undefined}>
+              Cursos
+            </Link>
+            <Link href="/admin" aria-current={from === "/admin" ? "page" : undefined}>
+              Alunos
+            </Link>
+          </>
         ) : null}
       </nav>
       <span className={styles.who}>{viewer.fullName || viewer.email}</span>

@@ -36,12 +36,13 @@ export function LoginForm() {
   );
 }
 
-export function CreateStudentForm() {
+export function CreateStudentForm({ courseId }: { courseId?: string } = {}) {
   const [state, action] = useActionState(createStudent, initial);
   return (
     <form action={action} className={styles.form} noValidate>
       {state.error ? <Notice tone="error">{state.error}</Notice> : null}
       {state.success ? <Notice tone="success">{state.success}</Notice> : null}
+      {courseId ? <input type="hidden" name="course_id" value={courseId} /> : null}
       <Field
         label="Nome completo"
         name="name"
@@ -66,7 +67,9 @@ export function CreateStudentForm() {
         error={state.fieldErrors?.password}
         hint="Pelo menos 8 caracteres. Passe essa senha para o aluno."
       />
-      <SubmitButton pending="Criando conta…">Criar conta</SubmitButton>
+      <SubmitButton pending="Criando conta…">
+        {courseId ? "Criar aluno e matricular" : "Criar conta de aluno"}
+      </SubmitButton>
     </form>
   );
 }

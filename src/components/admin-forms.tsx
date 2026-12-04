@@ -1,0 +1,358 @@
+"use client";
+
+import { createBrowserClient } from "@supabase/ssr";
+import Link from "next/link";
+import { startTransition, useActionState, useState } from "react";
+import {
+  createCourse,
+  enrollStudent,
+  prepareUpload,
+  saveLesson,
+  updateCourse,
+  type ActionState,
+} from "@/lib/course-actions";
+import type { Course, Lesson, LessonKind, StudentOption } from "@/lib/courses";
+import { Field } from "./Field";
+import { Notice } from "./Notice";
+import { SubmitButton } from "./SubmitButton";
+import auth from "./auth.module.css";
+import styles from "./admin.module.css";
+
+const initial: ActionState = {};
+
+function TextArea({
+  label,
+  name,
+  defaultValue,
+  rows = 5,
+  hint,
+  error,
+  required,
+}: {
+  label: string;
+  name: string;
+  defaultValue?: string;
+  rows?: number;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+}) {
+  const id = `f-${name}`;
+  return (
+    <div className={auth.field} data-invalid={error ? "" : undefined}>
+      <label htmlFor={id} className={styles.label}>
+        {label}
+      </label>
+      <textarea
+        id={id}
+        name={name}
+        rows={rows}
+        defaultValue={defaultValue}
+        required={required}
+        className={styles.textarea}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-e` : hint ? `${id}-h` : undefined}
+      />
+      {hint && !error ? (
+        <p id={`${id}-h`} className={auth.hint}>
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={`${id}-e`} className={auth.fieldError}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/* ---------------- Cursos ---------------- */
+
+export function NewCourseForm() {
+  const [state, action] = useActionState(createCourse, initial);
+  return (
+    <form action={action} className={auth.form} noValidate>
+      {state.error ? <Notice tone="error">{state.error}</Notice> : null}
+      <Field label="Nome do curso" name="title" error={state.fieldErrors?.title} />
+      <Field
+        label="Carga horária (horas)"
+        name="workload_hours"
+        defaultValue="8"
+        error={state.fieldErrors?.workload_hours}
+        hint="Aparece no certificado."
+      />
+      <SubmitButton pending="Criando…">Criar curso</SubmitButton>
+    </form>
+  );
+}
+
+export function CourseForm({ course }: { course: Course }) {
+  const [state, action] = useActionState(updateCourse, initial);
+  return (
+    <form action={action} className={auth.form} noValidate>
+      {state.error ? <Notice tone="error">{state.error}</Notice> : null}
+      {state.success ? <Notice tone="success">{state.success}</Notice> : null}
+      <input type="hidden" name="id" value={course.id} />
+      <Field label="Nome do curso" name="title" defaultValue={course.title} error={state.fieldErrors?.title} />
+      <Field
+        label="Carga horária (horas)"
+        name="workload_hours"
+        defaultValue={String(course.workload_hours)}
+        error={state.fieldErrors?.workload_hours}
+        hint="Aparece no certificado."
+      />
+      <Field
+        label="Resumo"
+        name="summary"
+        defaultValue={course.summary}
+        required={false}
+        hint="Uma frase. Aparece na página inicial e na lista de cursos."
+      />
+      <TextArea
+        label="Descrição"
+        name="description"
+        defaultValue={course.description}
+        rows={6}
+        hint="O que o aluno vai aprender. Deixe uma linha em branco entre parágrafos."
+      />
+      <label className={styles.check}>
+        <input type="checkbox" name="published" defaultChecked={course.published} />
+        <span>
+          <strong>Publicado</strong>
+          <small>Alunos matriculados veem o curso, e ele aparece na página inicial.</small>
+        </span>
+      </label>
+      <SubmitButton pending="Salvando…">Salvar curso</SubmitButton>
+    </form>
+  );
+}
+
+/* ---------------- Aulas ---------------- */
+
+const KINDS: { value: LessonKind; label: string; hint: string }[] = [
+  { value: "video", label: "Vídeo", hint: "Link do YouTube ou Vimeo, ou um arquivo de vídeo" },
+  { value: "pdf", label: "PDF", hint: "Aberto dentro do site e disponível para baixar" },
+  { value: "texto", label: "Texto", hint: "Conteúdo escrito direto na aula" },
+  { value: "arquivo", label: "Arquivo", hint: "Planilha, apresentação ou outro material para baixar" },
+];
+
+const ACCEPT: Partial<Record<LessonKind, string>> = {
+  video: "video/mp4,video/webm,video/quicktime",
+  pdf: "application/pdf",
+};
+
+export function LessonForm({ courseId, lesson }: { courseId: string; lesson?: Lesson }) {
+  const [kind, setKind] = useState<LessonKind>(lesson?.kind ?? "video");
+  const [videoSource, setVideoSource] = useState<"link" | "arquivo">(
+    lesson?.kind === "video" && !lesson.video_url && lesson.file_path ? "arquivo" : "link",
+  );
+  const [uploadError, setUploadError] = useState<string>();
+  const [formKey, setFormKey] = useState(0);
+
+  const [state, action, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
+    setUploadError(undefined);
+    const file = fd.get("file");
+    fd.delete("file");
+    if (file instanceof File && file.size > 0) {
+      try {
+        const { path, token } = await prepareUpload(courseId, file.name);
+        const supabase = createBrowserClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+        );
+        const { error } = await supabase.storage.from("materiais").uploadToSignedUrl(path, token, file, {
+          contentType: file.type || undefined,
+        });
+        if (error) throw error;
+        fd.set("file_path", path);
+        fd.set("file_name", file.name);
+      } catch {
+        const msg =
+          "Não foi possível enviar o arquivo. Confira o tamanho (o plano gratuito do Supabase aceita até 50 MB por arquivo) e tente de novo.";
+        setUploadError(msg);
+        return { error: msg };
+      }
+    }
+    const result = await saveLesson(prev, fd);
+    if (result.success) setFormKey((k) => k + 1);
+    return result;
+  }, initial);
+
+  const usesFile = kind === "pdf" || kind === "arquivo" || (kind === "video" && videoSource === "arquivo");
+  const hasStoredFile = Boolean(lesson?.file_path) && lesson?.kind === kind;
+  const err = state.fieldErrors ?? {};
+
+  return (
+    <form
+      key={formKey}
+      className={auth.form}
+      noValidate
+      // Envio manual: o React não limpa os campos quando há erro de validação.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => action(fd));
+      }}
+      aria-busy={pending}
+    >
+      {state.error || uploadError ? <Notice tone="error">{uploadError ?? state.error}</Notice> : null}
+      {state.success ? <Notice tone="success">{state.success}</Notice> : null}
+      <input type="hidden" name="course_id" value={courseId} />
+      {lesson ? <input type="hidden" name="id" value={lesson.id} /> : null}
+      <Field label="Título da aula" name="title" defaultValue={lesson?.title} error={err.title} />
+
+      <fieldset className={styles.kinds}>
+        <legend className={styles.label}>Tipo de conteúdo</legend>
+        {KINDS.map((k) => (
+          <label key={k.value} className={styles.kind} data-checked={kind === k.value ? "" : undefined}>
+            <input
+              type="radio"
+              name="kind"
+              value={k.value}
+              checked={kind === k.value}
+              onChange={() => setKind(k.value)}
+            />
+            <span>
+              <strong>{k.label}</strong>
+              <small>{k.hint}</small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+
+      {kind === "video" ? (
+        <div className={styles.segment} role="radiogroup" aria-label="Origem do vídeo">
+          <label>
+            <input
+              type="radio"
+              checked={videoSource === "link"}
+              onChange={() => setVideoSource("link")}
+            />
+            Link do YouTube ou Vimeo
+          </label>
+          <label>
+            <input
+              type="radio"
+              checked={videoSource === "arquivo"}
+              onChange={() => setVideoSource("arquivo")}
+            />
+            Enviar arquivo de vídeo
+          </label>
+        </div>
+      ) : null}
+
+      {kind === "video" && videoSource === "link" ? (
+        <Field
+          label="Link do vídeo"
+          name="video_url"
+          defaultValue={lesson?.video_url ?? ""}
+          error={err.video_url}
+          hint="Ex.: https://www.youtube.com/watch?v=… Vídeos não listados do YouTube funcionam bem."
+        />
+      ) : null}
+
+      {usesFile ? (
+        <div className={auth.field} data-invalid={err.file || err.video_url ? "" : undefined}>
+          <label htmlFor="f-file" className={styles.label}>
+            {kind === "pdf" ? "Arquivo PDF" : kind === "video" ? "Arquivo de vídeo" : "Arquivo"}
+          </label>
+          <input id="f-file" type="file" name="file" accept={ACCEPT[kind]} className={styles.file} />
+          {hasStoredFile ? (
+            <>
+              <input type="hidden" name="keep_file" value="1" />
+              <p className={auth.hint}>
+                Arquivo atual: {lesson?.file_name}. Escolha outro só se quiser substituir.
+              </p>
+            </>
+          ) : (
+            <p className={auth.hint}>Até 50 MB no plano gratuito do Supabase.</p>
+          )}
+          {err.file || (kind === "video" ? err.video_url : undefined) ? (
+            <p className={auth.fieldError}>{err.file ?? err.video_url}</p>
+          ) : null}
+        </div>
+      ) : null}
+
+      <TextArea
+        label={kind === "texto" ? "Conteúdo da aula" : "Texto de apoio (opcional)"}
+        name="body"
+        defaultValue={lesson?.body}
+        rows={kind === "texto" ? 12 : 4}
+        error={err.body}
+        hint="Deixe uma linha em branco entre parágrafos."
+      />
+
+      <div className={styles.formActions}>
+        <button type="submit" className={auth.submit} disabled={pending} aria-busy={pending}>
+          {pending ? (usesFile ? "Enviando…" : "Salvando…") : lesson ? "Salvar aula" : "Adicionar aula"}
+        </button>
+        {lesson ? (
+          <Link href={`/admin/cursos/${courseId}#aulas`} className={styles.cancel} aria-disabled={pending}>
+            Cancelar
+          </Link>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+/* ---------------- Matrículas ---------------- */
+
+export function EnrollForm({ courseId, students }: { courseId: string; students: StudentOption[] }) {
+  const [state, action] = useActionState(enrollStudent, initial);
+  if (students.length === 0) {
+    return (
+      <p className={auth.hint}>
+        Todos os alunos com conta já estão matriculados.
+      </p>
+    );
+  }
+  return (
+    <form action={action} className={styles.inlineForm} noValidate>
+      <label htmlFor="f-user" className={styles.label}>
+        Matricular aluno
+      </label>
+      <div className={styles.inlineRow}>
+        <select id="f-user" name="user_id" className={styles.select} defaultValue="">
+          <option value="" disabled>
+            Escolha um aluno
+          </option>
+          {students.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name} ({s.email})
+            </option>
+          ))}
+        </select>
+        <input type="hidden" name="course_id" value={courseId} />
+        <button type="submit" className={styles.smallPrimary}>
+          Matricular
+        </button>
+      </div>
+      {state.fieldErrors?.user_id ? <p className={auth.fieldError}>{state.fieldErrors.user_id}</p> : null}
+      {state.error ? <p className={auth.fieldError}>{state.error}</p> : null}
+    </form>
+  );
+}
+
+export function ConfirmButton({
+  children,
+  message,
+  className,
+}: {
+  children: React.ReactNode;
+  message: string;
+  className?: string;
+}) {
+  return (
+    <button
+      type="submit"
+      className={className}
+      onClick={(e) => {
+        if (!window.confirm(message)) e.preventDefault();
+      }}
+    >
+      {children}
+    </button>
+  );
+}

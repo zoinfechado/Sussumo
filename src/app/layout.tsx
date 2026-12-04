@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
-import { Red_Hat_Display, Red_Hat_Text } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const display = Red_Hat_Display({
+// Fontes salvas no projeto (Red Hat Display e Red Hat Text, licença OFL),
+// para o build não depender do Google Fonts.
+const display = localFont({
+  src: "./fonts/RedHatDisplay-latin.woff2",
   variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: "300 900",
+  display: "swap",
 });
 
-const body = Red_Hat_Text({
+const body = localFont({
+  src: "./fonts/RedHatText-latin.woff2",
   variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "300 700",
+  display: "swap",
 });
 
 export const metadata: Metadata = {

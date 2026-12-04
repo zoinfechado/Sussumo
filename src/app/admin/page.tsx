@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getViewer } from "@/lib/session";
 import styles from "@/components/app.module.css";
 
-export const metadata: Metadata = { title: "Administração" };
+export const metadata: Metadata = { title: "Alunos" };
 
 const dateFmt = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
@@ -97,18 +97,18 @@ async function AdminContent() {
   return (
     <>
       <div className={styles.greeting}>
-        <h1>Contas de alunos</h1>
-        <p>Só a administração cria contas. O aluno entra com o e-mail e a senha que você definir aqui.</p>
+        <h1>Alunos</h1>
+        <p>Crie aqui a conta de cada aluno. Ele entra no site com o e-mail e a senha que você definir.</p>
       </div>
 
       <div className={styles.adminGrid}>
         <section className={styles.panel} aria-labelledby="nova-conta">
-          <h2 id="nova-conta">Criar conta</h2>
+          <h2 id="nova-conta">Criar conta de aluno</h2>
           <CreateStudentForm />
         </section>
 
         <section className={styles.panel} aria-labelledby="contas">
-          <h2 id="contas">Contas criadas</h2>
+          <h2 id="contas">Todas as contas</h2>
           <Accounts />
         </section>
       </div>

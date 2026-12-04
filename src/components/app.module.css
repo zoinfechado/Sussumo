@@ -308,3 +308,105 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---------- Listas de cursos ---------- */
+.rows {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--sen);
+}
+
+.courseRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--sen);
+}
+
+.courseRow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.courseInfo {
+  min-width: 0;
+  flex: 1;
+}
+
+.courseTitle {
+  font-family: var(--font-display-stack);
+  font-weight: 600;
+  font-size: 1.125rem;
+  color: var(--sumi);
+  text-decoration: none;
+}
+
+a.courseTitle:hover {
+  color: var(--shu);
+}
+
+.courseInfo .muted {
+  margin-top: 2px;
+  font-size: 0.9375rem;
+}
+
+.progress {
+  margin-top: 10px;
+  height: 4px;
+  max-width: 360px;
+  background: var(--sen);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--shu);
+}
+
+.rowAction {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  font-weight: 600;
+  color: var(--sumi);
+  text-decoration: none;
+  border: 1px solid var(--sen);
+  border-radius: var(--radius);
+  background: var(--kinu);
+}
+
+.rowAction:hover {
+  border-color: var(--sumi);
+}
+
+@media (max-width: 560px) {
+  .courseRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .rowAction {
+    justify-content: center;
+  }
+}
+
+.adminBox {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--sen);
+}
+
+.adminBox h2 {
+  margin-bottom: 2px;
+}

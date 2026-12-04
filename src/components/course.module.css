@@ -1,0 +1,353 @@
+.head {
+  max-width: 760px;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: 0.9375rem;
+  color: var(--ishi);
+  text-underline-offset: 3px;
+}
+
+.back:hover {
+  color: var(--sumi);
+}
+
+.head h1 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.meta {
+  margin-top: 6px;
+  color: var(--ishi);
+}
+
+.headNotice {
+  margin-top: 16px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 32px;
+  align-items: start;
+}
+
+/* ---------- Lista de aulas ---------- */
+.toc {
+  position: sticky;
+  top: 24px;
+  background: var(--kinu);
+  border: 1px solid var(--sen);
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: aula;
+}
+
+.toc li {
+  counter-increment: aula;
+}
+
+.toc a {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 8px;
+  padding: 10px 10px;
+  border-radius: var(--radius);
+  color: var(--sumi);
+  text-decoration: none;
+}
+
+.toc li a::before {
+  content: counter(aula);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ishi);
+  border: 1px solid var(--sen);
+  border-radius: 50%;
+}
+
+.toc li a[data-done]::before {
+  content: "✓";
+  color: var(--kinu);
+  background: var(--sumi);
+  border-color: var(--sumi);
+}
+
+.toc a:hover {
+  background: var(--kiri);
+}
+
+.toc a[aria-current="page"] {
+  background: var(--kiri);
+  box-shadow: inset 3px 0 0 var(--shu);
+}
+
+.tocIntro {
+  font-weight: 600;
+}
+
+.toc .tocIntro {
+  display: block;
+}
+
+.tocTitle {
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.tocKind {
+  font-size: 0.8125rem;
+  color: var(--ishi);
+}
+
+.tocEmpty {
+  padding: 10px;
+  color: var(--ishi);
+}
+
+.finish {
+  margin: 8px 2px 2px;
+  padding: 16px;
+  border-top: 1px solid var(--sen);
+}
+
+.finishTitle {
+  font-family: var(--font-display-stack);
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.finishButton,
+.primaryButton,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 20px;
+  font: inherit;
+  font-family: var(--font-display-stack);
+  font-weight: 600;
+  color: var(--kinu);
+  background: var(--shu);
+  border: 0;
+  border-radius: var(--radius);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.finishButton {
+  width: 100%;
+}
+
+.finishButton:hover,
+.primaryButton:hover,
+.primary:hover {
+  background: var(--shu-deep);
+}
+
+.primary {
+  margin-top: 28px;
+}
+
+.doneButton {
+  height: 46px;
+  padding: 0 20px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--matsu);
+  background: var(--matsu-tint);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.doneButton:hover {
+  border-color: var(--matsu);
+}
+
+/* ---------- Aula ---------- */
+.lesson {
+  min-width: 0;
+  background: var(--kinu);
+  border: 1px solid var(--sen);
+  border-radius: 10px;
+  padding: 28px 32px 32px;
+}
+
+.lessonKicker {
+  font-size: 0.875rem;
+  color: var(--ishi);
+}
+
+.lessonTitle {
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 4px 0 24px;
+}
+
+.lead {
+  font-size: 1.125rem;
+  color: var(--ishi);
+  margin-bottom: 16px;
+  max-width: 64ch;
+}
+
+.video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--sumi);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.video iframe,
+.video video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.pdf {
+  height: min(78vh, 900px);
+  border: 1px solid var(--sen);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.pdf iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.fileBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  margin: 12px 0 24px;
+  font-size: 0.9375rem;
+}
+
+.fileBar span {
+  color: var(--ishi);
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+
+.fileBar a,
+.prose a {
+  font-weight: 600;
+  text-decoration-color: var(--shu);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.fileCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 24px;
+  background: var(--kiri);
+  border-radius: 8px;
+}
+
+.fileName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fileHint {
+  font-size: 0.875rem;
+  color: var(--ishi);
+}
+
+.fileButton {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 16px;
+  font-weight: 600;
+  color: var(--kinu);
+  background: var(--sumi);
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.missing {
+  padding: 16px;
+  margin-bottom: 24px;
+  color: var(--ishi);
+  background: var(--kiri);
+  border-radius: 8px;
+}
+
+.prose {
+  max-width: 68ch;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+
+.prose p + p {
+  margin-top: 1em;
+}
+
+.lessonFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--sen);
+}
+
+.nextLink {
+  font-weight: 600;
+  color: var(--sumi);
+  text-underline-offset: 3px;
+}
+
+.nextLink:hover {
+  color: var(--shu);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .toc {
+    position: static;
+  }
+
+  .lesson {
+    padding: 20px;
+  }
+}

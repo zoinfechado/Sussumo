@@ -8,15 +8,25 @@ Feito com Next.js 16 (App Router) e `@supabase/ssr`. A sessão fica em cookies e
 
 ## Telas
 
-| Caminho | O que faz |
-| --- | --- |
-| `/entrar` | Entrada com e-mail e senha |
-| `/area-do-aluno` | Cursos, certificados e dados da conta |
-| `/admin` | Só para administradores: cria contas e lista as existentes |
+| Caminho | Quem vê | O que faz |
+| --- | --- | --- |
+| `/` | todos | Página inicial com os cursos publicados |
+| `/verificar` | todos | Confere se um código de certificado é válido |
+| `/certificado/SSM-XXXX-XXXX` | todos | Certificado para imprimir ou salvar em PDF |
+| `/entrar` | todos | Entrada com e-mail e senha |
+| `/area-do-aluno` | aluno | Cursos matriculados, progresso e certificados |
+| `/cursos/[id]` | aluno matriculado | Aulas do curso, progresso e botão para gerar certificado |
+| `/admin` | admin | Cria contas de alunos |
+| `/admin/cursos` | admin | Cria cursos |
+| `/admin/cursos/[id]` | admin | Edita o curso, as aulas, as matrículas e os certificados |
 
-Regras de acesso: quem não entrou é levado para `/entrar` ao abrir uma página
-protegida e volta para ela depois de entrar. `/admin` confere o papel
-`admin` na tabela `profiles` e manda os demais para a área do aluno.
+Tipos de aula: vídeo (link do YouTube ou Vimeo, ou arquivo enviado), PDF,
+texto e arquivo para baixar. Os arquivos ficam no Storage do Supabase, no
+bucket privado `materiais`, e o aluno recebe links temporários.
+
+O certificado só pode ser gerado com todas as aulas concluídas. Ele guarda uma
+cópia do nome do aluno, do curso e da carga horária do dia da emissão. O admin
+pode cancelar e reativar certificados; a verificação mostra o estado atual.
 
 Por enquanto não há troca de senha nem e-mails. Se o aluno esquecer a senha, o
 administrador troca em Supabase > Authentication > Users.
@@ -27,7 +37,8 @@ administrador troca em Supabase > Authentication > Users.
 2. Copie `.env.example` para `.env.local` e preencha a URL, a chave anon e a
    chave service_role (Project Settings > API).
 3. No SQL Editor do Supabase, rode na ordem os arquivos de
-   `supabase/migrations/`.
+   `supabase/migrations/` (o último cria as tabelas de cursos e o bucket
+   `materiais`).
 4. Em Authentication > Sign In / Providers, desligue **Allow new users to sign
    up**. Sem isso, qualquer pessoa com a chave anon consegue criar conta pela
    API, mesmo sem tela de cadastro.
@@ -51,7 +62,7 @@ administrador troca em Supabase > Authentication > Users.
    where id = (select id from auth.users where email = 'voce@exemplo.com');
    ```
 
-3. Entre no site com essa conta. O link **Administração** aparece no topo.
+3. Entre no site com essa conta. Os links **Cursos** e **Alunos** aparecem no topo.
 
 ## Publicar
 
@@ -67,11 +78,13 @@ src/
   lib/auth-actions.ts       Server Actions: entrar e sair
   lib/admin-actions.ts      Server Action: criar conta (só admin)
   lib/session.ts            usuário logado e papel
+  lib/courses.ts            leitura de cursos, aulas e certificados
+  lib/course-actions.ts     Server Actions de cursos, aulas, matrículas e certificados
   lib/auth-messages.ts      mensagens de erro em português
   components/               moldura das telas de acesso e campos
   app/                      páginas
 public/brand/               logo, símbolo e nome Sussumo
-supabase/migrations/        tabela de perfis e papel de admin
+supabase/migrations/        perfis, papel de admin, cursos e certificados
 ```
 
 ## Identidade visual

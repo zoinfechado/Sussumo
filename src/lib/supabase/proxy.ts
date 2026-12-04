@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv, hasSupabaseEnv } from "./env";
 
-const PROTECTED = ["/area-do-aluno", "/admin"];
+const PROTECTED = ["/area-do-aluno", "/admin", "/cursos"];
 const GUEST_ONLY = ["/entrar"];
 
 function matches(pathname: string, list: string[]) {
@@ -41,7 +41,7 @@ export async function updateSession(request: NextRequest) {
     const target = request.nextUrl.clone();
     target.pathname = path;
     target.search = "";
-    if (path === "/entrar" && pathname !== "/") {
+    if (path === "/entrar") {
       target.searchParams.set("next", pathname + search);
     }
     const redirect = NextResponse.redirect(target);
@@ -49,7 +49,6 @@ export async function updateSession(request: NextRequest) {
     return redirect;
   };
 
-  if (pathname === "/") return redirectTo(signedIn ? "/area-do-aluno" : "/entrar");
   if (!signedIn && matches(pathname, PROTECTED)) return redirectTo("/entrar");
   if (signedIn && matches(pathname, GUEST_ONLY)) return redirectTo("/area-do-aluno");
 

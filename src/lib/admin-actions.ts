@@ -22,7 +22,7 @@ export async function createStudent(_prev: FormState, fd: FormData): Promise<For
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
 
   const admin = createAdminClient();
-  const { error } = await admin.auth.admin.createUser({
+  const { data: created, error } = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
@@ -30,6 +30,17 @@ export async function createStudent(_prev: FormState, fd: FormData): Promise<For
   });
   if (error) return { error: authErrorMessage(error), values };
 
+  // Criado a partir da página de um curso: já matricula o aluno nele.
+  const courseId = String(fd.get("course_id") ?? "");
+  if (courseId && created.user) {
+    await admin.from("enrollments").upsert({ course_id: courseId, user_id: created.user.id });
+    revalidatePath(`/admin/cursos/${courseId}`);
+  }
+
   revalidatePath("/admin");
-  return { success: `Conta de ${name} criada. Passe o e-mail ${email} e a senha para o aluno entrar.` };
+  return {
+    success: courseId
+      ? `Conta de ${name} criada e matriculada neste curso. Passe o e-mail ${email} e a senha para o aluno entrar.`
+      : `Conta de ${name} criada. Passe o e-mail ${email} e a senha para o aluno entrar.`,
+  };
 }
