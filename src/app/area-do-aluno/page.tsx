@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { cache, Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -12,6 +13,8 @@ export const metadata: Metadata = { title: "Área do aluno" };
 
 // cache(): cabeçalho e conteúdo compartilham a mesma consulta por requisição.
 const getStudent = cache(async () => {
+  // O cliente do Supabase lê o relógio (Date.now) ao validar a sessão.
+  await io();
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   const user = data.user;

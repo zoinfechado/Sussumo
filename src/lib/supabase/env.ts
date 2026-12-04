@@ -6,7 +6,7 @@ export function getSupabaseEnv() {
 
   if (!url || !key) {
     throw new Error(
-      "Supabase não configurado: defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY no arquivo .env.local (veja .env.example).",
+      "Supabase não configurado: defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY (veja .env.example).",
     );
   }
   return { url, key };

@@ -25,8 +25,8 @@ já entrou não vê mais as telas de entrada e cadastro.
 ## Como rodar
 
 1. Crie um projeto em [supabase.com](https://supabase.com).
-2. Copie `.env.example` para `.env.local` e preencha a URL e a chave publicável
-   (Project Settings > API Keys).
+2. Copie `.env.example` para `.env.local` e preencha a URL e a chave anon
+   (Project Settings > API).
 3. Rode a migração `supabase/migrations/20261204120000_profiles.sql` no SQL
    Editor do Supabase (ou `supabase db push` com a CLI). Ela cria a tabela
    `profiles`, com o nome que sai nos certificados, e o gatilho que a preenche
@@ -50,6 +50,11 @@ já entrou não vê mais as telas de entrada e cadastro.
    npm install
    npm run dev
    ```
+
+## Publicar
+
+O site vai para a Hostinger. O passo a passo está em
+[DEPLOY-HOSTINGER.md](DEPLOY-HOSTINGER.md).
 
 ## Estrutura
 

@@ -2,6 +2,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth-messages";
+import { getSiteUrl } from "@/lib/site-url";
 
 /**
  * Destino dos links enviados por e-mail (confirmação de cadastro e
@@ -9,7 +10,10 @@ import { safeNext } from "@/lib/auth-messages";
  * e o formato code (PKCE), usado pelos modelos de e-mail padrão do Supabase.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  // Atrás do proxy da hospedagem, request.nextUrl.origin pode ser o endereço
+  // interno do servidor; por isso usamos a URL pública do site.
+  const origin = await getSiteUrl();
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const code = searchParams.get("code");
