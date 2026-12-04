@@ -37,8 +37,9 @@ administrador troca em Supabase > Authentication > Users.
 2. Copie `.env.example` para `.env.local` e preencha a URL, a chave anon e a
    chave service_role (Project Settings > API).
 3. No SQL Editor do Supabase, rode na ordem os arquivos de
-   `supabase/migrations/` (o último cria as tabelas de cursos e o bucket
-   `materiais`).
+   `supabase/migrations/` (o de cursos cria as tabelas e o bucket `materiais`;
+   o de permissões libera as tabelas para a API, o que projetos novos do
+   Supabase não fazem sozinhos).
 4. Em Authentication > Sign In / Providers, desligue **Allow new users to sign
    up**. Sem isso, qualquer pessoa com a chave anon consegue criar conta pela
    API, mesmo sem tela de cadastro.

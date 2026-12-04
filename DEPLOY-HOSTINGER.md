@@ -75,9 +75,11 @@ push na `main` publica de novo sozinho.
 ## 4. Ajustes no Supabase
 
 1. **SQL Editor**: rode, nesta ordem, os arquivos de `supabase/migrations/`:
-   `20261204120000_profiles.sql`, `20261204140000_admin_role.sql` e
-   `20261204160000_cursos.sql`. Cada arquivo roda uma vez só. O último cria as
-   tabelas de cursos e certificados e o bucket `materiais` no Storage.
+   `20261204120000_profiles.sql`, `20261204140000_admin_role.sql`,
+   `20261204160000_cursos.sql` e `20261204180000_permissoes_api.sql`. Cada
+   arquivo roda uma vez só. O terceiro cria as tabelas de cursos e
+   certificados e o bucket `materiais` no Storage; o último libera essas
+   tabelas para a API (projetos novos do Supabase não liberam sozinhos).
 2. **Authentication > Sign In / Providers**: desligue
    **Allow new users to sign up**. O site não tem tela de cadastro, mas sem
    isso alguém poderia criar conta direto pela API do Supabase.
@@ -124,7 +126,8 @@ prefira subir no YouTube como **Não listado** e colar o link na aula.
 - **"Defina SUPABASE_SERVICE_ROLE_KEY" em Alunos ou Cursos**: falta a chave
   service_role no passo 3.
 - **Os links Cursos e Alunos não aparecem**: o passo 4.3 não foi feito para essa
-  conta, ou a migração `20261204140000_admin_role.sql` não foi rodada.
+  conta, ou faltou rodar `20261204140000_admin_role.sql` ou
+  `20261204180000_permissoes_api.sql`.
 - **Erro 403 depois de publicar de novo**: faça outro **Redeploy**; a Hostinger
   recria o `.htaccess`. Não edite esse arquivo à mão.
 - O app "dorme" sem visitas e acorda na próxima, então o primeiro acesso pode
