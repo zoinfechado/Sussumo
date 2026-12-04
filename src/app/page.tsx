@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PublicFooter, PublicHeader, VerifyForm } from "@/components/PublicChrome";
+import { CourseCover } from "@/components/CourseCover";
 import { listPublishedCourses } from "@/lib/courses";
 import { hoursLabel } from "@/lib/format";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
@@ -25,6 +26,7 @@ async function Courses() {
     <ul className={styles.courseList}>
       {courses.map((c) => (
         <li key={c.id}>
+          <CourseCover path={c.cover_path} className={styles.courseCover} />
           <div>
             <h3>{c.title}</h3>
             {c.summary ? <p>{c.summary}</p> : null}

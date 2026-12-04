@@ -414,3 +414,28 @@
 .newStudent[open] summary {
   margin-bottom: 4px;
 }
+
+.coverPreview {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--kiri);
+}
+
+.coverPreview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.smallPrimary:disabled,
+.smallButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.formActions > .smallButton {
+  height: 44px;
+  justify-content: center;
+}

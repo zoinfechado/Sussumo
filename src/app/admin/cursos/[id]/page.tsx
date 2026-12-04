@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/AppHeader";
-import { ConfirmButton, CourseForm, EnrollForm, LessonForm } from "@/components/admin-forms";
+import { ConfirmButton, CourseForm, CoverForm, EnrollForm, LessonForm } from "@/components/admin-forms";
 import { CreateStudentForm } from "@/components/forms";
 import {
   deleteCourse,
@@ -117,6 +117,11 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
         </div>
 
         <div className={styles.stack}>
+          <section className={app.panel} aria-labelledby="capa">
+            <h2 id="capa">Capa</h2>
+            <CoverForm courseId={course.id} coverPath={course.cover_path} />
+          </section>
+
           <section className={app.panel} aria-labelledby="dados">
             <h2 id="dados">Dados do curso</h2>
             <CourseForm course={course} />

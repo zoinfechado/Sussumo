@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CourseCover } from "@/components/CourseCover";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { getStudentCertificates, getStudentCourses } from "@/lib/courses";
@@ -41,6 +42,9 @@ async function Content() {
                   const done = c.lessonCount > 0 && c.completedCount >= c.lessonCount;
                   return (
                     <li key={c.id} className={styles.courseRow}>
+                      <Link href={`/cursos/${c.id}`} className={styles.courseThumb} tabIndex={-1} aria-hidden="true">
+                        <CourseCover path={c.cover_path} size="thumb" />
+                      </Link>
                       <div className={styles.courseInfo}>
                         <Link href={`/cursos/${c.id}`} className={styles.courseTitle}>
                           {c.title}

@@ -157,6 +157,18 @@
   width: 100%;
 }
 
+/* O botão fica dentro do índice de aulas: anula o estilo dos links de aula. */
+.toc a.finishButton {
+  display: flex;
+  padding: 0 20px;
+  color: var(--kinu);
+  white-space: nowrap;
+}
+
+.toc a.finishButton:hover {
+  background: var(--shu-deep);
+}
+
 .finishButton:hover,
 .primaryButton:hover,
 .primary:hover {

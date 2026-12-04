@@ -265,7 +265,8 @@
 
 .courseList li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  align-items: start;
   gap: 8px 32px;
   padding: 24px 0;
   border-bottom: 1px solid var(--sen);
@@ -280,6 +281,10 @@
   color: var(--ishi);
   max-width: 64ch;
   margin-top: 6px;
+}
+
+.courseCover {
+  width: 200px;
 }
 
 .courseMeta {
@@ -518,6 +523,11 @@
 
   .courseList li {
     grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .courseCover {
+    width: 100%;
   }
 
   .courseMeta {

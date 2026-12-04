@@ -331,6 +331,12 @@
   padding-bottom: 0;
 }
 
+.courseThumb {
+  flex-shrink: 0;
+  display: block;
+  border-radius: var(--radius);
+}
+
 .courseInfo {
   min-width: 0;
   flex: 1;
@@ -395,6 +401,10 @@ a.courseTitle:hover {
 
   .rowAction {
     justify-content: center;
+  }
+
+  .courseThumb > div {
+    width: 100%;
   }
 }
 

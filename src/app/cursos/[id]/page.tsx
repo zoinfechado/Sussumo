@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/AppHeader";
+import { CourseCover } from "@/components/CourseCover";
 import { LessonContent, RichText } from "@/components/LessonContent";
 import { Notice } from "@/components/Notice";
 import { issueCertificate, setLessonDone } from "@/lib/course-actions";
@@ -127,6 +128,7 @@ async function CourseView({ params, searchParams }: Pick<Props, "params" | "sear
         <article className={styles.lesson}>
           {!current ? (
             <>
+              {course.cover_path ? <CourseCover path={course.cover_path} size="wide" /> : null}
               <h2 className={styles.lessonTitle}>Sobre o curso</h2>
               {course.summary ? <p className={styles.lead}>{course.summary}</p> : null}
               <RichText text={course.description} />

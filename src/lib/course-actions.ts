@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/session";
 import { BUCKET, videoEmbed, type LessonKind } from "@/lib/courses";
+import { COVER_BUCKET } from "@/lib/cover";
 
 export type ActionState = {
   error?: string;
@@ -90,9 +91,46 @@ export async function deleteCourse(fd: FormData) {
   const { data: files } = await db.from("lessons").select("file_path").eq("course_id", id);
   const paths = (files ?? []).map((f) => f.file_path).filter(Boolean) as string[];
   if (paths.length) await db.storage.from(BUCKET).remove(paths);
+  const { data: course } = await db.from("courses").select("cover_path").eq("id", id).maybeSingle();
+  if (course?.cover_path) await db.storage.from(COVER_BUCKET).remove([course.cover_path]);
   await db.from("courses").delete().eq("id", id);
   refresh();
   redirect("/admin/cursos");
+}
+
+/* ---------------- Capa ---------------- */
+
+const COVER_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** Endereço de envio direto da capa para o Supabase Storage. */
+export async function prepareCoverUpload(courseId: string, contentType: string) {
+  await requireAdmin();
+  const ext = COVER_EXT[contentType];
+  if (!ext) throw new Error("Use uma imagem JPG, PNG ou WebP.");
+  const path = `${courseId}/${Date.now()}.${ext}`;
+  const db = createAdminClient();
+  const { data, error } = await db.storage.from(COVER_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) throw new Error("Não foi possível preparar o envio da capa.");
+  return { path: data.path, token: data.token };
+}
+
+/** Grava a nova capa (ou remove, com path vazio) e apaga a imagem anterior. */
+export async function setCourseCover(courseId: string, path: string | null): Promise<ActionState> {
+  await requireAdmin();
+  if (path && !path.startsWith(`${courseId}/`)) return { error: "Arquivo de capa inválido." };
+  const db = createAdminClient();
+  const { data: course } = await db.from("courses").select("cover_path").eq("id", courseId).maybeSingle();
+  if (!course) return { error: "Curso não encontrado." };
+  const { error } = await db
+    .from("courses")
+    .update({ cover_path: path, updated_at: new Date().toISOString() })
+    .eq("id", courseId);
+  if (error) return { error: "Não foi possível salvar a capa. Tente de novo." };
+  if (course.cover_path && course.cover_path !== path) {
+    await db.storage.from(COVER_BUCKET).remove([course.cover_path]);
+  }
+  refresh(courseId);
+  return { success: path ? "Capa atualizada." : "Capa removida." };
 }
 
 /* ---------------- Aulas ---------------- */

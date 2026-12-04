@@ -12,6 +12,7 @@ export type Course = {
   description: string;
   workload_hours: number;
   published: boolean;
+  cover_path: string | null;
   created_at: string;
 };
 
@@ -48,7 +49,7 @@ export const KIND_LABEL: Record<LessonKind, string> = {
 
 export const BUCKET = "materiais";
 
-const COURSE_COLS = "id, title, summary, description, workload_hours, published, created_at";
+const COURSE_COLS = "id, title, summary, description, workload_hours, published, cover_path, created_at";
 const LESSON_COLS = "id, course_id, position, title, kind, video_url, body, file_path, file_name";
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {

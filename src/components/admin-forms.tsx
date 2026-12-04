@@ -2,15 +2,19 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import Link from "next/link";
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import {
   createCourse,
   enrollStudent,
+  prepareCoverUpload,
   prepareUpload,
   saveLesson,
+  setCourseCover,
   updateCourse,
   type ActionState,
 } from "@/lib/course-actions";
+import { COVER_BUCKET, COVER_MAX_BYTES, COVER_TYPES } from "@/lib/cover";
+import { CourseCover } from "./CourseCover";
 import type { Course, Lesson, LessonKind, StudentOption } from "@/lib/courses";
 import { Field } from "./Field";
 import { Notice } from "./Notice";
@@ -128,6 +132,119 @@ export function CourseForm({ course }: { course: Course }) {
   );
 }
 
+/* ---------------- Capa ---------------- */
+
+function browserSupabase() {
+  return createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+  );
+}
+
+export function CoverForm({ courseId, coverPath }: { courseId: string; coverPath: string | null }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [inputKey, setInputKey] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [state, setState] = useState<ActionState>({});
+
+  // Libera a prévia anterior quando ela muda ou o formulário sai da tela.
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+  }, [preview]);
+
+  function pick(f: File | null) {
+    setFile(f);
+    setPreview(f ? URL.createObjectURL(f) : null);
+  }
+
+  function choose(f: File | undefined) {
+    setState({});
+    if (!f) return pick(null);
+    if (!COVER_TYPES.split(",").includes(f.type)) {
+      pick(null);
+      return setState({ error: "Use uma imagem JPG, PNG ou WebP." });
+    }
+    if (f.size > COVER_MAX_BYTES) {
+      pick(null);
+      return setState({ error: "A imagem passa de 5 MB. Escolha uma menor." });
+    }
+    pick(f);
+  }
+
+  async function run(job: () => Promise<ActionState>) {
+    setPending(true);
+    setState({});
+    try {
+      const result = await job();
+      setState(result);
+      if (result.success) {
+        pick(null);
+        setInputKey((k) => k + 1);
+      }
+    } catch {
+      setState({ error: "Não foi possível enviar a capa. Tente de novo." });
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const save = () =>
+    run(async () => {
+      if (!file) return { error: "Escolha uma imagem." };
+      const { path, token } = await prepareCoverUpload(courseId, file.type);
+      const { error } = await browserSupabase()
+        .storage.from(COVER_BUCKET)
+        .uploadToSignedUrl(path, token, file, { contentType: file.type });
+      if (error) throw error;
+      return setCourseCover(courseId, path);
+    });
+
+  return (
+    <div className={auth.form}>
+      {state.error ? <Notice tone="error">{state.error}</Notice> : null}
+      {state.success ? <Notice tone="success">{state.success}</Notice> : null}
+      {preview ? (
+        <div className={styles.coverPreview}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preview} alt="Prévia da nova capa" />
+        </div>
+      ) : (
+        <CourseCover path={coverPath} />
+      )}
+      <div className={auth.field}>
+        <label htmlFor="f-cover" className={styles.label}>
+          {coverPath ? "Trocar imagem" : "Imagem da capa"}
+        </label>
+        <input
+          key={inputKey}
+          id="f-cover"
+          type="file"
+          accept={COVER_TYPES}
+          className={styles.file}
+          onChange={(e) => choose(e.currentTarget.files?.[0])}
+        />
+        <p className={auth.hint}>JPG, PNG ou WebP até 5 MB. Formato deitado (16:9), por exemplo 1600 × 900.</p>
+      </div>
+      <div className={styles.formActions}>
+        <button type="button" className={styles.smallPrimary} onClick={save} disabled={pending || !file}>
+          {pending ? "Enviando…" : "Salvar capa"}
+        </button>
+        {coverPath && !file ? (
+          <button
+            type="button"
+            className={styles.smallButton}
+            disabled={pending}
+            onClick={() => run(() => setCourseCover(courseId, null))}
+          >
+            Remover capa
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 /* ---------------- Aulas ---------------- */
 
 const KINDS: { value: LessonKind; label: string; hint: string }[] = [
@@ -157,11 +274,7 @@ export function LessonForm({ courseId, lesson }: { courseId: string; lesson?: Le
     if (file instanceof File && file.size > 0) {
       try {
         const { path, token } = await prepareUpload(courseId, file.name);
-        const supabase = createBrowserClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL!,
-          (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
-        );
-        const { error } = await supabase.storage.from("materiais").uploadToSignedUrl(path, token, file, {
+        const { error } = await browserSupabase().storage.from("materiais").uploadToSignedUrl(path, token, file, {
           contentType: file.type || undefined,
         });
         if (error) throw error;
