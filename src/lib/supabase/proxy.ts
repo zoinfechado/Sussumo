@@ -49,6 +49,14 @@ export async function updateSession(request: NextRequest) {
     return redirect;
   };
 
+  // A página pediu um novo login porque o Supabase não reconheceu a sessão.
+  // Apaga o cookie e mostra a tela de entrada, sem mandar de volta para a
+  // área do aluno (o que criaria um vaivém infinito entre as duas páginas).
+  if (pathname === "/entrar" && request.nextUrl.searchParams.has("sessao")) {
+    if (signedIn) await supabase.auth.signOut({ scope: "local" });
+    return response;
+  }
+
   if (!signedIn && matches(pathname, PROTECTED)) return redirectTo("/entrar");
   if (signedIn && matches(pathname, GUEST_ONLY)) return redirectTo("/area-do-aluno");
 

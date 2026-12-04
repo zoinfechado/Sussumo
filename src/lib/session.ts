@@ -18,7 +18,9 @@ export const getViewer = cache(async (from = "/area-do-aluno"): Promise<Viewer> 
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   const user = data.user;
-  if (!user) redirect(`/entrar?next=${encodeURIComponent(from)}`);
+  // Sessão no cookie, mas o Supabase não reconhece mais o usuário (conta
+  // excluída ou sessão encerrada). O proxy limpa o cookie ao ver ?sessao=.
+  if (!user) redirect(`/entrar?sessao=expirada&next=${encodeURIComponent(from)}`);
 
   const { data: profile } = await supabase
     .from("profiles")

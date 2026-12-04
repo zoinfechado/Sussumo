@@ -12,7 +12,12 @@ const AVISOS: Record<string, { tone: "info" | "error"; text: string }> = {
 
 async function Aviso({ searchParams }: { searchParams: PageProps<"/entrar">["searchParams"] }) {
   const sp = await searchParams;
-  const aviso = typeof sp.aviso === "string" ? AVISOS[sp.aviso] : undefined;
+  const aviso =
+    typeof sp.aviso === "string"
+      ? AVISOS[sp.aviso]
+      : sp.sessao
+        ? { tone: "info" as const, text: "Sua sessão terminou. Entre de novo para continuar." }
+        : undefined;
   if (!aviso) return null;
   return (
     <div style={{ marginTop: 24 }}>
