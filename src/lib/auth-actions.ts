@@ -23,7 +23,7 @@ export async function signIn(_prev: FormState, fd: FormData): Promise<FormState>
   if (Object.keys(fieldErrors).length) return { fieldErrors, values };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: authErrorMessage(error), values };
 
   // O destino vem do ?next= da própria página de entrada. Ler do Referer deixa
@@ -33,7 +33,15 @@ export async function signIn(_prev: FormState, fd: FormData): Promise<FormState>
   try {
     next = referer ? new URL(referer).searchParams.get("next") : null;
   } catch {}
-  redirect(safeNext(next));
+  if (next) redirect(safeNext(next));
+
+  // Sem destino pedido: administradores vão direto para o painel de cursos.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", data.user.id)
+    .maybeSingle();
+  redirect(profile?.role === "admin" ? "/admin/cursos" : "/area-do-aluno");
 }
 
 export async function signOut() {

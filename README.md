@@ -57,9 +57,10 @@ administrador troca em Supabase > Authentication > Users.
 2. No SQL Editor, rode trocando o e-mail e o nome:
 
    ```sql
-   update public.profiles
-   set role = 'admin', full_name = 'Seu Nome Completo'
-   where id = (select id from auth.users where email = 'voce@exemplo.com');
+   insert into public.profiles (id, full_name, role)
+   select id, 'Seu Nome Completo', 'admin' from auth.users
+   where lower(email) = lower('voce@exemplo.com')
+   on conflict (id) do update set role = 'admin', full_name = excluded.full_name;
    ```
 
 3. Entre no site com essa conta. Os links **Cursos** e **Alunos** aparecem no topo.
