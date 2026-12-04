@@ -1,0 +1,334 @@
+/* ---------- Moldura ---------- */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(360px, 44%) 1fr;
+  min-height: 100dvh;
+}
+
+/* ---------- Painel da marca ---------- */
+.brand {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(56px, 14vh, 140px);
+  padding: 40px 48px 56px;
+  background: var(--kiri);
+  isolation: isolate;
+}
+
+.brandLogo {
+  display: inline-block;
+  width: 132px;
+  border-radius: var(--radius);
+}
+
+.brandLogo img,
+.mobileLogo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Círculo branco com o arco vermelho da logo, ampliado e cortado pela borda */
+.moon {
+  position: absolute;
+  z-index: -1;
+  width: max(112%, 600px);
+  right: -46%;
+  bottom: -52%;
+  overflow: visible;
+}
+
+.moonDisc {
+  fill: var(--kinu);
+}
+
+.moonArc {
+  fill: var(--shu);
+  transform: translate(-26px, 26px);
+  animation: arc-in 1100ms cubic-bezier(0.2, 0.7, 0.1, 1) 150ms both;
+}
+
+@keyframes arc-in {
+  from {
+    transform: translate(0, 0);
+  }
+}
+
+.brandText {
+  max-width: 30ch;
+}
+
+.brandHeading {
+  font-family: var(--font-display-stack);
+  font-weight: 600;
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+  text-wrap: balance;
+}
+
+.brandLine {
+  color: var(--ishi);
+  font-size: 1.0625rem;
+  max-width: 34ch;
+}
+
+/* ---------- Lado do formulário ---------- */
+.formSide {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 32px;
+}
+
+.formWrap {
+  width: 100%;
+  max-width: 400px;
+}
+
+.mobileLogo {
+  display: none;
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.intro {
+  margin-top: 10px;
+  color: var(--ishi);
+}
+
+.intro strong {
+  color: var(--sumi);
+  font-weight: 600;
+}
+
+.form {
+  display: grid;
+  gap: 20px;
+  margin-top: 32px;
+}
+
+.footer {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--sen);
+  color: var(--ishi);
+}
+
+.footer a,
+.intro a {
+  color: var(--sumi);
+  font-weight: 600;
+  text-decoration-color: var(--shu);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+
+.footer a:hover,
+.intro a:hover {
+  color: var(--shu);
+}
+
+/* ---------- Campos ---------- */
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.labelRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.labelRow label {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.inlineLink {
+  font-size: 0.875rem;
+  color: var(--ishi);
+  text-underline-offset: 3px;
+}
+
+.inlineLink:hover {
+  color: var(--shu);
+}
+
+.inputWrap {
+  position: relative;
+}
+
+.inputWrap input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  font: inherit;
+  color: var(--sumi);
+  background: var(--kinu);
+  border: 1px solid var(--sen);
+  border-radius: var(--radius);
+  transition: border-color 120ms, box-shadow 120ms;
+}
+
+.inputWrap input[type="password"],
+.inputWrap:has(.reveal) input {
+  padding-right: 84px;
+}
+
+.inputWrap input:hover {
+  border-color: #b9b5b4;
+}
+
+.inputWrap input:focus {
+  outline: none;
+  border-color: var(--sumi);
+  box-shadow: var(--focus);
+}
+
+.field[data-invalid] input {
+  border-color: var(--shu);
+}
+
+.reveal {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  height: 36px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ishi);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.reveal:hover {
+  color: var(--sumi);
+  background: var(--kiri);
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--ishi);
+}
+
+.fieldError {
+  font-size: 0.875rem;
+  color: var(--shu-deep);
+  font-weight: 500;
+}
+
+/* ---------- Botão ---------- */
+.submit {
+  height: 50px;
+  margin-top: 4px;
+  font: inherit;
+  font-family: var(--font-display-stack);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--kinu);
+  background: var(--shu);
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.submit:hover {
+  background: var(--shu-deep);
+}
+
+.submit:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--kinu), 0 0 0 4px var(--shu);
+}
+
+.submit:disabled {
+  cursor: progress;
+  background: var(--shu-deep);
+}
+
+/* ---------- Avisos ---------- */
+.notice {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border-left: 3px solid currentColor;
+  font-size: 0.9375rem;
+}
+
+.notice[data-tone="error"] {
+  color: var(--shu-deep);
+  background: var(--shu-tint);
+}
+
+.notice[data-tone="success"] {
+  color: var(--matsu);
+  background: var(--matsu-tint);
+}
+
+.notice[data-tone="info"] {
+  color: var(--sumi);
+  background: var(--kiri);
+}
+
+.notice + .form {
+  margin-top: 20px;
+}
+
+.stack {
+  display: grid;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  font-family: var(--font-display-stack);
+  font-weight: 600;
+  color: var(--sumi);
+  text-decoration: none;
+  border: 1px solid var(--sen);
+  border-radius: var(--radius);
+}
+
+.secondary:hover {
+  border-color: var(--sumi);
+}
+
+/* ---------- Telas menores ---------- */
+@media (max-width: 860px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .formSide {
+    align-items: flex-start;
+    padding: 32px 20px 48px;
+  }
+
+  .mobileLogo {
+    display: block;
+    width: 104px;
+    margin-bottom: 36px;
+  }
+}

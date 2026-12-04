@@ -1,0 +1,72 @@
+:root {
+  /* Cores tiradas da logo */
+  --shu: #b5333a;        /* vermelho do arco e do nome */
+  --shu-deep: #962a30;   /* hover / pressionado */
+  --shu-tint: #f8e9ea;   /* fundo de avisos de erro */
+  --sumi: #2e2c2d;       /* tinta do kanji */
+  --ishi: #67636a;       /* texto secundário */
+  --kiri: #f6f6f5;       /* cinza do fundo da logo */
+  --kinu: #ffffff;       /* branco do círculo */
+  --sen: #dcdad9;        /* linhas e bordas */
+  --matsu: #2f6b4f;      /* confirmações */
+  --matsu-tint: #e8f2ec;
+
+  --font-display-stack: var(--font-display), "Segoe UI", system-ui, sans-serif;
+  --font-body-stack: var(--font-body), "Segoe UI", system-ui, sans-serif;
+
+  --radius: 6px;
+  --focus: 0 0 0 3px rgb(181 51 58 / 0.28);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--kinu);
+  color: var(--sumi);
+  font-family: var(--font-body-stack);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display-stack);
+  line-height: 1.2;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--shu);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
