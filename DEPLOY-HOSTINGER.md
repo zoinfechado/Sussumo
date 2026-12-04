@@ -37,9 +37,16 @@ A Hostinger detecta quase tudo sozinha. Confira se ficou assim:
 | Build command / Build script | `build` |
 | Output directory | `.next` |
 
-Não precisa mexer no `next.config.ts`: a Hostinger ativa o modo `standalone`
+Não precisa mexer no `next.config.mjs`: a Hostinger ativa o modo `standalone`
 sozinha. O script `postbuild` do projeto copia a logo e os arquivos de estilo
 para dentro do servidor gerado.
+
+O sistema dos servidores da Hostinger é antigo demais para o compilador nativo
+do Next.js (erro `GLIBC_2.29 not found`). Por isso o projeto já vem preparado
+para esse caso: o build usa `next build --webpack` com o compilador em
+WebAssembly (`@next/swc-wasm-nodejs`), a configuração fica em `.mjs` e as
+imagens não passam pelo otimizador. O build fica um pouco mais lento, mas
+funciona. Não volte esses pontos ao padrão.
 
 ## 3. Variáveis de ambiente
 
@@ -91,6 +98,9 @@ Sem isso, o login funciona mas os links de e-mail apontam para o lugar errado.
 
 ## Se der erro
 
+- **`GLIBC_2.29 not found` ou `Failed to load next.config.ts`**: o deploy
+  pegou uma versão antiga do repositório. Confira se a `main` tem o
+  `next.config.mjs` e use **Redeploy**.
 - **"Failed to build the application"**: abra o log em **Deployments** e use
   **View analysis**. As causas mais comuns são versão do Node 18 ou variável
   de ambiente faltando.
