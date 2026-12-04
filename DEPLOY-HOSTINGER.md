@@ -76,10 +76,13 @@ push na `main` publica de novo sozinho.
 
 1. **SQL Editor**: rode, nesta ordem, os arquivos de `supabase/migrations/`:
    `20261204120000_profiles.sql`, `20261204140000_admin_role.sql`,
-   `20261204160000_cursos.sql` e `20261204180000_permissoes_api.sql`. Cada
-   arquivo roda uma vez só. O terceiro cria as tabelas de cursos e
-   certificados e o bucket `materiais` no Storage; o último libera essas
-   tabelas para a API (projetos novos do Supabase não liberam sozinhos).
+   `20261204160000_cursos.sql`, `20261204180000_permissoes_api.sql`,
+   `20261204200000_capas.sql` e `20261204220000_questionarios.sql`. Cada
+   arquivo roda uma vez só. O de cursos cria as tabelas de cursos e
+   certificados e o bucket `materiais` no Storage; o de permissões libera
+   essas tabelas para a API (projetos novos do Supabase não liberam
+   sozinhos); o de capas cria o bucket público `capas`; o último cria os
+   questionários.
 2. **Authentication > Sign In / Providers**: desligue
    **Allow new users to sign up**. O site não tem tela de cadastro, mas sem
    isso alguém poderia criar conta direto pela API do Supabase.

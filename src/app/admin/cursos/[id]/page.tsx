@@ -3,12 +3,22 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/AppHeader";
-import { ConfirmButton, CourseForm, CoverForm, EnrollForm, LessonForm } from "@/components/admin-forms";
+import {
+  ConfirmButton,
+  CourseForm,
+  CoverForm,
+  EnrollForm,
+  LessonForm,
+  QuestionForm,
+  QuizSettingsForm,
+} from "@/components/admin-forms";
 import { CreateStudentForm } from "@/components/forms";
 import {
   deleteCourse,
   deleteLesson,
+  deleteQuestion,
   moveLesson,
+  moveQuestion,
   setCertificateRevoked,
   unenrollStudent,
 } from "@/lib/course-actions";
@@ -37,8 +47,9 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
       </div>
     );
   }
-  const { course, lessons, enrolled, available, certificates } = data;
+  const { course, lessons, enrolled, available, certificates, questions } = data;
   const editing = typeof sp.aula === "string" ? lessons.find((l) => l.id === sp.aula) : undefined;
+  const editingQ = typeof sp.pergunta === "string" ? questions.find((q) => q.id === sp.pergunta) : undefined;
 
   return (
     <>
@@ -114,6 +125,65 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
             <h2 id="editar-t">{editing ? `Editar aula: ${editing.title}` : "Nova aula"}</h2>
             <LessonForm key={editing?.id ?? "nova"} courseId={course.id} lesson={editing} />
           </section>
+
+          <section className={app.panel} id="questionario" aria-labelledby="quiz-t">
+            <h2 id="quiz-t">Questionário</h2>
+            <p className={styles.quizHint}>
+              Opcional. Se você adicionar perguntas, elas aparecem para o aluno depois da última aula.
+            </p>
+            <QuizSettingsForm course={course} questionCount={questions.length} />
+            {questions.length ? (
+              <ol className={styles.lessonList}>
+                {questions.map((q, i) => (
+                  <li key={q.id} data-editing={editingQ?.id === q.id ? "" : undefined}>
+                    <div className={styles.lessonName}>
+                      <strong>{q.prompt}</strong>
+                      <small>
+                        {q.options.length} alternativas.{" "}
+                        <span className={styles.questionMeta}>Certa: {q.options[q.correct_index]}</span>
+                      </small>
+                    </div>
+                    <div className={styles.lessonTools}>
+                      <form action={moveQuestion}>
+                        <input type="hidden" name="id" value={q.id} />
+                        <input type="hidden" name="course_id" value={course.id} />
+                        <input type="hidden" name="dir" value="up" />
+                        <button className={styles.iconButton} disabled={i === 0} aria-label={`Subir a pergunta ${i + 1}`}>
+                          ↑
+                        </button>
+                      </form>
+                      <form action={moveQuestion}>
+                        <input type="hidden" name="id" value={q.id} />
+                        <input type="hidden" name="course_id" value={course.id} />
+                        <input type="hidden" name="dir" value="down" />
+                        <button
+                          className={styles.iconButton}
+                          disabled={i === questions.length - 1}
+                          aria-label={`Descer a pergunta ${i + 1}`}
+                        >
+                          ↓
+                        </button>
+                      </form>
+                      <Link href={`/admin/cursos/${course.id}?pergunta=${q.id}#pergunta`} className={styles.smallButton}>
+                        Editar
+                      </Link>
+                      <form action={deleteQuestion}>
+                        <input type="hidden" name="id" value={q.id} />
+                        <input type="hidden" name="course_id" value={course.id} />
+                        <ConfirmButton className={styles.dangerButton} message={`Excluir a pergunta ${i + 1}?`}>
+                          Excluir
+                        </ConfirmButton>
+                      </form>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            <h3 id="pergunta" className={styles.subhead}>
+              {editingQ ? `Editar pergunta ${questions.indexOf(editingQ) + 1}` : "Nova pergunta"}
+            </h3>
+            <QuestionForm key={editingQ?.id ?? "nova"} courseId={course.id} question={editingQ} />
+          </section>
         </div>
 
         <div className={styles.stack}>
@@ -156,6 +226,11 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
                       <strong>{s.name}</strong>
                       <small>
                         {s.completed} de {lessons.length} aulas concluídas
+                        {questions.length
+                          ? s.bestScore !== null
+                            ? `, questionário ${s.bestScore}%`
+                            : ", questionário não feito"
+                          : ""}
                       </small>
                     </div>
                     <form action={unenrollStudent}>

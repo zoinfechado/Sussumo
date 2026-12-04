@@ -439,3 +439,124 @@
   height: 44px;
   justify-content: center;
 }
+
+/* ---------------- Questionário ---------------- */
+
+.quizSettings {
+  margin-bottom: 24px;
+}
+
+.options {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.options .label {
+  margin-bottom: 0;
+}
+
+.optionRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.optionCorrect {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+}
+
+.optionCorrect input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.optionCorrect span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ishi);
+  border: 1px solid var(--sen);
+  border-radius: 50%;
+}
+
+.optionCorrect input:checked + span {
+  color: var(--kinu);
+  background: var(--matsu);
+  border-color: var(--matsu);
+}
+
+.optionCorrect input:focus-visible + span {
+  box-shadow: var(--focus);
+}
+
+.optionInput {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--sumi);
+  background: var(--kinu);
+  border: 1px solid var(--sen);
+  border-radius: var(--radius);
+}
+
+.optionInput:focus {
+  outline: none;
+  box-shadow: var(--focus);
+  border-color: var(--shu);
+}
+
+.options[data-invalid] .optionInput {
+  border-color: var(--shu);
+}
+
+.addOption {
+  justify-self: start;
+  margin-left: 46px;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--shu-deep);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.addOption:hover {
+  text-decoration: underline;
+}
+
+.questionMeta {
+  display: block;
+  color: var(--matsu);
+}
+
+.quizHint {
+  margin: 4px 0 20px;
+  color: var(--ishi);
+}
+
+.subhead {
+  margin: 28px 0 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--sen);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}

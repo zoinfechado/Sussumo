@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/session";
 import { BUCKET, videoEmbed, type LessonKind } from "@/lib/courses";
 import { COVER_BUCKET } from "@/lib/cover";
+import { MAX_OPTIONS } from "@/lib/quiz";
 
 export type ActionState = {
   error?: string;
@@ -289,7 +290,131 @@ export async function setCertificateRevoked(fd: FormData) {
   refresh(courseId);
 }
 
+/* ---------------- Questionário (admin) ---------------- */
+
+export async function saveQuizSettings(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const courseId = text(fd, "course_id");
+  const required = fd.get("quiz_required") === "on";
+  const min = Number(text(fd, "quiz_min_score"));
+  if (!Number.isInteger(min) || min < 1 || min > 100)
+    return { fieldErrors: { quiz_min_score: "Use um número de 1 a 100." } };
+  const db = createAdminClient();
+  const { error } = await db
+    .from("courses")
+    .update({ quiz_required: required, quiz_min_score: min, updated_at: new Date().toISOString() })
+    .eq("id", courseId);
+  if (error) return { error: "Não foi possível salvar. Tente de novo." };
+  refresh(courseId);
+  return {
+    success: required
+      ? `Questionário obrigatório: o certificado sai com nota a partir de ${min}%.`
+      : "Questionário opcional: o certificado não depende dele.",
+  };
+}
+
+export async function saveQuestion(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const id = text(fd, "id");
+  const courseId = text(fd, "course_id");
+  const prompt = text(fd, "prompt");
+  const raw = Array.from({ length: MAX_OPTIONS }, (_, i) => text(fd, `option_${i}`));
+  const correctRaw = Number(text(fd, "correct"));
+
+  const fieldErrors: Record<string, string> = {};
+  if (!prompt) fieldErrors.prompt = "Escreva a pergunta.";
+  const filled = raw.map((v, i) => ({ v, i })).filter((o) => o.v);
+  if (filled.length < 2) fieldErrors.options = "Escreva pelo menos duas alternativas.";
+  else if (!raw[correctRaw]) fieldErrors.options = "Marque qual alternativa está certa.";
+  if (Object.keys(fieldErrors).length) return { fieldErrors };
+
+  const options = filled.map((o) => o.v);
+  const correct_index = filled.findIndex((o) => o.i === correctRaw);
+  const db = createAdminClient();
+  if (id) {
+    const { error } = await db.from("quiz_questions").update({ prompt, options, correct_index }).eq("id", id);
+    if (error) return { error: "Não foi possível salvar a pergunta. Tente de novo." };
+  } else {
+    const { data: last } = await db
+      .from("quiz_questions")
+      .select("position")
+      .eq("course_id", courseId)
+      .order("position", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const { error } = await db
+      .from("quiz_questions")
+      .insert({ course_id: courseId, prompt, options, correct_index, position: (last?.position ?? 0) + 1 });
+    if (error) return { error: "Não foi possível salvar a pergunta. Tente de novo." };
+  }
+  refresh(courseId);
+  if (id) redirect(`/admin/cursos/${courseId}#questionario`);
+  return { success: "Pergunta adicionada." };
+}
+
+export async function deleteQuestion(fd: FormData) {
+  await requireAdmin();
+  const id = text(fd, "id");
+  const courseId = text(fd, "course_id");
+  const db = createAdminClient();
+  await db.from("quiz_questions").delete().eq("id", id);
+  refresh(courseId);
+}
+
+export async function moveQuestion(fd: FormData) {
+  await requireAdmin();
+  const id = text(fd, "id");
+  const courseId = text(fd, "course_id");
+  const dir = text(fd, "dir") === "up" ? -1 : 1;
+  const db = createAdminClient();
+  const { data: all } = await db.from("quiz_questions").select("id").eq("course_id", courseId).order("position");
+  const ids = (all ?? []).map((q) => q.id as string);
+  const i = ids.indexOf(id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  await Promise.all(ids.map((qid, pos) => db.from("quiz_questions").update({ position: pos + 1 }).eq("id", qid)));
+  refresh(courseId);
+}
+
 /* ---------------- Aluno ---------------- */
+
+export async function submitQuiz(fd: FormData) {
+  const viewer = await getViewer();
+  const courseId = text(fd, "course_id");
+  const back = `/cursos/${courseId}?aula=questionario`;
+
+  // O aluno só responde curso em que está matriculado (a regra de acesso do
+  // próprio aluno confere); o admin pode responder qualquer um para testar.
+  const reader = viewer.isAdmin ? createAdminClient() : await createClient();
+  const { data: course } = await reader.from("courses").select("id").eq("id", courseId).maybeSingle();
+  if (!course) redirect("/area-do-aluno");
+
+  const admin = createAdminClient();
+  const { data: questions } = await admin
+    .from("quiz_questions")
+    .select("id, correct_index")
+    .eq("course_id", courseId)
+    .order("position");
+  const list = questions ?? [];
+  if (list.length === 0) redirect(back);
+
+  const wrong: number[] = [];
+  list.forEach((q, i) => {
+    if (Number(text(fd, `q_${q.id}`)) !== q.correct_index || text(fd, `q_${q.id}`) === "") wrong.push(i + 1);
+  });
+  const correct = list.length - wrong.length;
+  const score = Math.round((correct / list.length) * 100);
+  const { data: attempt, error } = await admin
+    .from("quiz_attempts")
+    .insert({ course_id: courseId, user_id: viewer.id, score, correct, total: list.length, wrong })
+    .select("id")
+    .single();
+  if (error || !attempt) redirect(`${back}&erro=1`);
+  revalidatePath(`/cursos/${courseId}`);
+  revalidatePath(`/admin/cursos/${courseId}`);
+  redirect(`${back}&tentativa=${attempt.id}`);
+}
 
 export async function setLessonDone(fd: FormData) {
   const viewer = await getViewer();
@@ -323,7 +448,7 @@ export async function issueCertificate(fd: FormData) {
 
   // Confere com as permissões do próprio aluno: matrícula, aulas e progresso.
   const [course, lessons, progress] = await Promise.all([
-    db.from("courses").select("title, workload_hours").eq("id", courseId).maybeSingle(),
+    db.from("courses").select("title, workload_hours, quiz_required, quiz_min_score").eq("id", courseId).maybeSingle(),
     db.from("lessons").select("id").eq("course_id", courseId),
     db.from("lesson_progress").select("lesson_id").eq("course_id", courseId).eq("user_id", viewer.id),
   ]);
@@ -333,6 +458,22 @@ export async function issueCertificate(fd: FormData) {
   if (all.length === 0 || !all.every((l) => done.has(l.id))) redirect(`/cursos/${courseId}`);
 
   const admin = createAdminClient();
+  if (course.data.quiz_required) {
+    const [{ count }, { data: best }] = await Promise.all([
+      admin.from("quiz_questions").select("id", { count: "exact", head: true }).eq("course_id", courseId),
+      admin
+        .from("quiz_attempts")
+        .select("score")
+        .eq("course_id", courseId)
+        .eq("user_id", viewer.id)
+        .order("score", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    if ((count ?? 0) > 0 && (best?.score ?? -1) < course.data.quiz_min_score)
+      redirect(`/cursos/${courseId}?aula=questionario`);
+  }
+
   const { data: existing } = await admin
     .from("certificates")
     .select("code")

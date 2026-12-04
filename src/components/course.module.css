@@ -122,6 +122,41 @@
   color: var(--ishi);
 }
 
+/* Questionário: fica depois das aulas, com um "?" no lugar do número. */
+.toc .tocQuiz {
+  margin-top: 4px;
+  border-top: 1px dashed var(--sen);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.toc .tocQuiz::before {
+  content: "?";
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--shu);
+  border: 1px solid var(--shu);
+  border-radius: 50%;
+}
+
+.toc .tocQuiz[data-done]::before {
+  content: "✓";
+  color: var(--kinu);
+  background: var(--sumi);
+  border-color: var(--sumi);
+}
+
+.finishNote {
+  font-size: 0.875rem;
+  color: var(--ishi);
+  margin-bottom: 12px;
+}
+
 .finish {
   margin: 8px 2px 2px;
   padding: 16px;
@@ -362,4 +397,81 @@
   .lesson {
     padding: 20px;
   }
+}
+
+/* ---------------- Questionário ---------------- */
+
+.quizResult {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.quizResult > div {
+  width: 100%;
+}
+
+.quizResult .primary {
+  margin-top: 0;
+}
+
+.quizBest {
+  margin-bottom: 24px;
+  font-weight: 600;
+}
+
+.quiz ol {
+  display: grid;
+  gap: 20px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz fieldset {
+  margin: 0;
+  padding: 20px 20px 14px;
+  border: 1px solid var(--sen);
+  border-radius: 8px;
+}
+
+.quiz fieldset[data-wrong] {
+  border-color: var(--shu);
+  box-shadow: inset 3px 0 0 var(--shu);
+}
+
+.quiz legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 0;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.quiz legend span {
+  color: var(--ishi);
+  font-variant-numeric: tabular-nums;
+}
+
+.quizOption {
+  clear: both;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  margin: 0 -10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.quizOption:hover {
+  background: var(--kiri);
+}
+
+.quizOption input {
+  margin-top: 4px;
+  accent-color: var(--shu);
+  flex-shrink: 0;
 }

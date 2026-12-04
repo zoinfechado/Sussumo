@@ -13,6 +13,29 @@ export type Course = {
   workload_hours: number;
   published: boolean;
   cover_path: string | null;
+  quiz_required: boolean;
+  quiz_min_score: number;
+  created_at: string;
+};
+
+export type QuizQuestion = {
+  id: string;
+  course_id: string;
+  position: number;
+  prompt: string;
+  options: string[];
+  correct_index: number;
+};
+
+/** Pergunta como o aluno recebe: sem a resposta certa. */
+export type QuizQuestionPublic = Omit<QuizQuestion, "correct_index" | "course_id">;
+
+export type QuizAttempt = {
+  id: string;
+  score: number;
+  correct: number;
+  total: number;
+  wrong: number[];
   created_at: string;
 };
 
@@ -49,7 +72,7 @@ export const KIND_LABEL: Record<LessonKind, string> = {
 
 export const BUCKET = "materiais";
 
-const COURSE_COLS = "id, title, summary, description, workload_hours, published, cover_path, created_at";
+const COURSE_COLS = "id, title, summary, description, workload_hours, published, cover_path, quiz_required, quiz_min_score, created_at";
 const LESSON_COLS = "id, course_id, position, title, kind, video_url, body, file_path, file_name";
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
@@ -96,13 +119,15 @@ export async function listStudents(): Promise<StudentOption[]> {
 
 export async function getCourseAdmin(id: string) {
   const db = createAdminClient();
-  const [course, lessons, enrollments, progress, certificates, students] = await Promise.all([
+  const [course, lessons, enrollments, progress, certificates, students, questions, attempts] = await Promise.all([
     db.from("courses").select(COURSE_COLS).eq("id", id).maybeSingle(),
     db.from("lessons").select(LESSON_COLS).eq("course_id", id).order("position"),
     db.from("enrollments").select("user_id, created_at").eq("course_id", id),
     db.from("lesson_progress").select("user_id").eq("course_id", id),
     db.from("certificates").select("*").eq("course_id", id).order("issued_at", { ascending: false }),
     listStudents(),
+    db.from("quiz_questions").select("*").eq("course_id", id).order("position"),
+    db.from("quiz_attempts").select("user_id, score").eq("course_id", id),
   ]);
   const c = must(course) as Course | null;
   if (!c) return null;
@@ -114,6 +139,7 @@ export async function getCourseAdmin(id: string) {
       ...(byId.get(e.user_id) ?? { id: e.user_id, name: "Conta removida", email: "" }),
       enrolledAt: e.created_at,
       completed: done(e.user_id),
+      bestScore: bestScore(attempts.data, e.user_id),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const enrolledIds = new Set(enrolled.map((e) => e.id));
@@ -123,7 +149,13 @@ export async function getCourseAdmin(id: string) {
     enrolled,
     available: students.filter((s) => !enrolledIds.has(s.id)),
     certificates: must(certificates) as Certificate[],
+    questions: must(questions) as QuizQuestion[],
   };
+}
+
+function bestScore(rows: { user_id: string; score: number }[] | null, userId: string) {
+  const mine = (rows ?? []).filter((r) => r.user_id === userId).map((r) => r.score);
+  return mine.length ? Math.max(...mine) : null;
 }
 
 /* ---------------- Aluno ---------------- */
@@ -186,6 +218,30 @@ export async function getCourseForViewer(courseId: string, viewer: Viewer) {
     lessons: (lessons.data ?? []) as Lesson[],
     completed: new Set((progress.data ?? []).map((p) => p.lesson_id as string)),
     certificateCode: (cert.data?.code as string | undefined) ?? null,
+  };
+}
+
+/**
+ * Questionário do curso para quem está fazendo: perguntas sem gabarito e as
+ * tentativas da própria pessoa. Chame só depois de getCourseForViewer, que
+ * confere a matrícula.
+ */
+export async function getQuizForViewer(courseId: string, viewer: Viewer) {
+  const admin = createAdminClient();
+  const [questions, attempts] = await Promise.all([
+    admin.from("quiz_questions").select("id, position, prompt, options").eq("course_id", courseId).order("position"),
+    admin
+      .from("quiz_attempts")
+      .select("id, score, correct, total, wrong, created_at")
+      .eq("course_id", courseId)
+      .eq("user_id", viewer.id)
+      .order("created_at", { ascending: false }),
+  ]);
+  const list = (attempts.data ?? []) as QuizAttempt[];
+  return {
+    questions: (questions.data ?? []) as QuizQuestionPublic[],
+    attempts: list,
+    best: list.length ? Math.max(...list.map((a) => a.score)) : null,
   };
 }
 

@@ -9,13 +9,16 @@ import {
   prepareCoverUpload,
   prepareUpload,
   saveLesson,
+  saveQuestion,
+  saveQuizSettings,
   setCourseCover,
   updateCourse,
   type ActionState,
 } from "@/lib/course-actions";
 import { COVER_BUCKET, COVER_MAX_BYTES, COVER_TYPES } from "@/lib/cover";
 import { CourseCover } from "./CourseCover";
-import type { Course, Lesson, LessonKind, StudentOption } from "@/lib/courses";
+import type { Course, Lesson, LessonKind, QuizQuestion, StudentOption } from "@/lib/courses";
+import { MAX_OPTIONS } from "@/lib/quiz";
 import { Field } from "./Field";
 import { Notice } from "./Notice";
 import { SubmitButton } from "./SubmitButton";
@@ -402,6 +405,126 @@ export function LessonForm({ courseId, lesson }: { courseId: string; lesson?: Le
         </button>
         {lesson ? (
           <Link href={`/admin/cursos/${courseId}#aulas`} className={styles.cancel} aria-disabled={pending}>
+            Cancelar
+          </Link>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+/* ---------------- Questionário ---------------- */
+
+export function QuizSettingsForm({ course, questionCount }: { course: Course; questionCount: number }) {
+  const [state, action] = useActionState(saveQuizSettings, initial);
+  const [required, setRequired] = useState(course.quiz_required);
+  return (
+    <form action={action} className={`${auth.form} ${styles.quizSettings}`} noValidate>
+      {state.error ? <Notice tone="error">{state.error}</Notice> : null}
+      {state.success ? <Notice tone="success">{state.success}</Notice> : null}
+      <input type="hidden" name="course_id" value={course.id} />
+      <label className={styles.check}>
+        <input
+          type="checkbox"
+          name="quiz_required"
+          checked={required}
+          onChange={(e) => setRequired(e.currentTarget.checked)}
+        />
+        <span>
+          <strong>Obrigatório para o certificado</strong>
+          <small>
+            {required
+              ? "O aluno só gera o certificado depois de atingir a nota mínima."
+              : "Desmarcado: o questionário é só para praticar e não muda o certificado."}
+          </small>
+        </span>
+      </label>
+      {required ? (
+        <Field
+          label="Nota mínima (%)"
+          name="quiz_min_score"
+          defaultValue={String(course.quiz_min_score)}
+          error={state.fieldErrors?.quiz_min_score}
+          hint={questionCount ? undefined : "Sem perguntas, o certificado continua liberado."}
+        />
+      ) : (
+        <input type="hidden" name="quiz_min_score" value={course.quiz_min_score} />
+      )}
+      <SubmitButton pending="Salvando…">Salvar regra</SubmitButton>
+    </form>
+  );
+}
+
+export function QuestionForm({ courseId, question }: { courseId: string; question?: QuizQuestion }) {
+  const startCount = Math.min(MAX_OPTIONS, Math.max(4, question?.options.length ?? 0));
+  const [count, setCount] = useState(startCount);
+  const [formKey, setFormKey] = useState(0);
+  const [state, action, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
+    const result = await saveQuestion(prev, fd);
+    if (result.success) {
+      setFormKey((k) => k + 1);
+      setCount(4);
+    }
+    return result;
+  }, initial);
+  const err = state.fieldErrors ?? {};
+
+  return (
+    <form
+      key={formKey}
+      className={auth.form}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        const fd = new FormData(e.currentTarget);
+        startTransition(() => action(fd));
+      }}
+      aria-busy={pending}
+    >
+      {state.error ? <Notice tone="error">{state.error}</Notice> : null}
+      {state.success ? <Notice tone="success">{state.success}</Notice> : null}
+      <input type="hidden" name="course_id" value={courseId} />
+      {question ? <input type="hidden" name="id" value={question.id} /> : null}
+      <TextArea label="Pergunta" name="prompt" defaultValue={question?.prompt} rows={2} error={err.prompt} />
+
+      <fieldset className={styles.options} data-invalid={err.options ? "" : undefined}>
+        <legend className={styles.label}>Alternativas</legend>
+        <p className={auth.hint}>Escreva as alternativas e marque a certa. Deixe em branco as que não usar.</p>
+        {Array.from({ length: count }, (_, i) => (
+          <div key={i} className={styles.optionRow}>
+            <label className={styles.optionCorrect}>
+              <input
+                type="radio"
+                name="correct"
+                value={i}
+                defaultChecked={question ? question.correct_index === i : i === 0}
+                aria-label={`Alternativa ${String.fromCharCode(65 + i)} é a certa`}
+              />
+              <span aria-hidden="true">{String.fromCharCode(65 + i)}</span>
+            </label>
+            <input
+              type="text"
+              name={`option_${i}`}
+              defaultValue={question?.options[i] ?? ""}
+              className={styles.optionInput}
+              aria-label={`Alternativa ${String.fromCharCode(65 + i)}`}
+            />
+          </div>
+        ))}
+        {count < MAX_OPTIONS ? (
+          <button type="button" className={styles.addOption} onClick={() => setCount((c) => c + 1)}>
+            + Mais uma alternativa
+          </button>
+        ) : null}
+        {err.options ? <p className={auth.fieldError}>{err.options}</p> : null}
+      </fieldset>
+
+      <div className={styles.formActions}>
+        <button type="submit" className={auth.submit} disabled={pending} aria-busy={pending}>
+          {pending ? "Salvando…" : question ? "Salvar pergunta" : "Adicionar pergunta"}
+        </button>
+        {question ? (
+          <Link href={`/admin/cursos/${courseId}#questionario`} className={styles.cancel}>
             Cancelar
           </Link>
         ) : null}

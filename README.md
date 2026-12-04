@@ -86,7 +86,7 @@ src/
   components/               moldura das telas de acesso e campos
   app/                      páginas
 public/brand/               logo, símbolo e nome Sussumo
-supabase/migrations/        perfis, papel de admin, cursos e certificados
+supabase/migrations/        perfis, admin, cursos, certificados, capas e questionários
 ```
 
 ## Identidade visual
