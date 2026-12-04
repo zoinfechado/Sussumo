@@ -1,7 +1,7 @@
 # Sussumo
 
-Sistema de acesso do site de cursos e certificados Sussumo: cadastro, entrada,
-recuperação de senha e área do aluno protegida, com autenticação do Supabase.
+Sistema de acesso do site de cursos e certificados Sussumo, com autenticação do
+Supabase. Não há cadastro público: só a administração cria as contas dos alunos.
 
 Feito com Next.js 16 (App Router) e `@supabase/ssr`. A sessão fica em cookies e
 é renovada pelo `src/proxy.ts` a cada requisição.
@@ -11,45 +11,47 @@ Feito com Next.js 16 (App Router) e `@supabase/ssr`. A sessão fica em cookies e
 | Caminho | O que faz |
 | --- | --- |
 | `/entrar` | Entrada com e-mail e senha |
-| `/cadastro` | Criação de conta (nome completo, e-mail, senha) |
-| `/cadastro/confirme` | Aviso para confirmar o e-mail |
-| `/recuperar-senha` | Pede o link para criar nova senha |
-| `/redefinir-senha` | Define a nova senha (exige sessão) |
-| `/area-do-aluno` | Área protegida com cursos, certificados e dados da conta |
-| `/auth/confirm` | Recebe os links enviados por e-mail |
+| `/area-do-aluno` | Cursos, certificados e dados da conta |
+| `/admin` | Só para administradores: cria contas e lista as existentes |
 
-Regras de acesso (em `src/lib/supabase/proxy.ts`): quem não entrou é levado para
-`/entrar` ao abrir uma página protegida e volta para ela depois de entrar; quem
-já entrou não vê mais as telas de entrada e cadastro.
+Regras de acesso: quem não entrou é levado para `/entrar` ao abrir uma página
+protegida e volta para ela depois de entrar. `/admin` confere o papel
+`admin` na tabela `profiles` e manda os demais para a área do aluno.
+
+Por enquanto não há troca de senha nem e-mails. Se o aluno esquecer a senha, o
+administrador troca em Supabase > Authentication > Users.
 
 ## Como rodar
 
 1. Crie um projeto em [supabase.com](https://supabase.com).
-2. Copie `.env.example` para `.env.local` e preencha a URL e a chave anon
-   (Project Settings > API).
-3. Rode a migração `supabase/migrations/20261204120000_profiles.sql` no SQL
-   Editor do Supabase (ou `supabase db push` com a CLI). Ela cria a tabela
-   `profiles`, com o nome que sai nos certificados, e o gatilho que a preenche
-   no cadastro.
-4. Em Authentication > URL Configuration, coloque a URL do site em **Site URL**
-   e adicione `http://localhost:3000/**` (e o domínio de produção) em
-   **Redirect URLs**.
-5. Ajuste os modelos de e-mail (Authentication > Emails) para usar o link do
-   próprio site, que funciona mesmo se o aluno abrir o e-mail em outro
-   navegador:
-   - **Confirm signup**:
-     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/area-do-aluno`
-   - **Reset password**:
-     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/redefinir-senha`
-
-   Os modelos padrão do Supabase também funcionam, desde que o link seja aberto
-   no mesmo navegador em que o aluno se cadastrou.
+2. Copie `.env.example` para `.env.local` e preencha a URL, a chave anon e a
+   chave service_role (Project Settings > API).
+3. No SQL Editor do Supabase, rode na ordem os arquivos de
+   `supabase/migrations/`.
+4. Em Authentication > Sign In / Providers, desligue **Allow new users to sign
+   up**. Sem isso, qualquer pessoa com a chave anon consegue criar conta pela
+   API, mesmo sem tela de cadastro.
+5. Crie o primeiro administrador (veja abaixo).
 6. Instale e rode:
 
    ```bash
    npm install
    npm run dev
    ```
+
+### Primeiro administrador
+
+1. Em Authentication > Users, clique em **Add user > Create new user**, informe
+   e-mail e senha e marque **Auto Confirm User**.
+2. No SQL Editor, rode trocando o e-mail e o nome:
+
+   ```sql
+   update public.profiles
+   set role = 'admin', full_name = 'Seu Nome Completo'
+   where id = (select id from auth.users where email = 'voce@exemplo.com');
+   ```
+
+3. Entre no site com essa conta. O link **Administração** aparece no topo.
 
 ## Publicar
 
@@ -62,12 +64,14 @@ O site vai para a Hostinger. O passo a passo está em
 src/
   proxy.ts                  renova a sessão e protege as rotas
   lib/supabase/             clientes do Supabase (servidor e proxy)
-  lib/auth-actions.ts       Server Actions: entrar, cadastrar, sair, senha
+  lib/auth-actions.ts       Server Actions: entrar e sair
+  lib/admin-actions.ts      Server Action: criar conta (só admin)
+  lib/session.ts            usuário logado e papel
   lib/auth-messages.ts      mensagens de erro em português
   components/               moldura das telas de acesso e campos
   app/                      páginas
 public/brand/               logo, símbolo e nome Sussumo
-supabase/migrations/        tabela de perfis
+supabase/migrations/        tabela de perfis e papel de admin
 ```
 
 ## Identidade visual

@@ -2,8 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv, hasSupabaseEnv } from "./env";
 
-const PROTECTED = ["/area-do-aluno", "/redefinir-senha"];
-const GUEST_ONLY = ["/entrar", "/cadastro"];
+const PROTECTED = ["/area-do-aluno", "/admin"];
+const GUEST_ONLY = ["/entrar"];
 
 function matches(pathname: string, list: string[]) {
   return list.some((p) => pathname === p || pathname.startsWith(`${p}/`));

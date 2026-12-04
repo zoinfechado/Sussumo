@@ -51,50 +51,55 @@ funciona. Não volte esses pontos ao padrão.
 ## 3. Variáveis de ambiente
 
 Na mesma tela, em **Environment variables**, preencha (os nomes já aparecem,
-porque vêm do `.env.example`):
+porque vêm do `.env.example`). Todas estão no Supabase, em
+**Project Settings > API**:
 
 | Nome | Valor |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Project URL do Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public key do Supabase |
-| `NEXT_PUBLIC_SITE_URL` | o endereço do site com https, sem barra no final. Ex.: `https://sussumo.com.br` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | chave `anon` `public` |
+| `SUPABASE_SERVICE_ROLE_KEY` | chave `service_role` (é secreta) |
 
-As três são lidas **durante o build**. Se trocar alguma depois, use
+Se trocar alguma depois, use
 **Deployments > Redeploy > Environment Variables > Save and redeploy**; só
 salvar não basta.
 
 A chave anon pode ficar pública: quem protege os dados são as regras de
-segurança (RLS) do banco. Nunca coloque aqui a chave `service_role`.
+segurança (RLS) do banco. A `service_role` não: ela só é usada no servidor
+para a administração criar contas. Não mande essa chave por chat ou e-mail e
+nunca a coloque numa variável que comece com `NEXT_PUBLIC_`.
 
 Clique em **Deploy**. O primeiro build leva alguns minutos. Daí em diante, cada
 push na `main` publica de novo sozinho.
 
 ## 4. Ajustes no Supabase
 
-Sem isso, o login funciona mas os links de e-mail apontam para o lugar errado.
+1. **SQL Editor**: rode, nesta ordem, os arquivos de `supabase/migrations/`:
+   `20261204120000_profiles.sql` e depois `20261204140000_admin_role.sql`.
+2. **Authentication > Sign In / Providers**: desligue
+   **Allow new users to sign up**. O site não tem tela de cadastro, mas sem
+   isso alguém poderia criar conta direto pela API do Supabase.
+3. **Primeiro administrador**:
+   - Em **Authentication > Users**, clique em **Add user > Create new user**,
+     informe seu e-mail e uma senha e marque **Auto Confirm User**.
+   - No **SQL Editor**, rode trocando o e-mail e o nome:
 
-1. **Authentication > URL Configuration**
-   - **Site URL**: o domínio do site, ex. `https://sussumo.com.br`
-   - **Redirect URLs**: adicione `https://sussumo.com.br/**`
-     (mantenha `http://localhost:3000/**` se for testar no computador).
-2. **Authentication > Emails**: troque o link dos modelos
-   - **Confirm signup**:
-     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/area-do-aluno`
-   - **Reset password**:
-     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/redefinir-senha`
-3. **SQL Editor**: rode uma vez o arquivo
-   `supabase/migrations/20261204120000_profiles.sql`.
-4. O envio de e-mails padrão do Supabase tem limite baixo de mensagens por
-   hora. Para o site no ar, configure um SMTP próprio em
-   **Authentication > Emails > SMTP Settings** (pode ser o e-mail da própria
-   Hostinger).
+     ```sql
+     update public.profiles
+     set role = 'admin', full_name = 'Seu Nome Completo'
+     where id = (select id from auth.users where email = 'voce@exemplo.com');
+     ```
+
+Por enquanto o site não envia e-mails, então não precisa configurar modelos
+de e-mail nem SMTP.
 
 ## 5. Conferir
 
 1. Abra o domínio: deve aparecer a tela **Entrar**.
-2. Crie uma conta em **Criar conta** e confirme pelo e-mail recebido.
-3. Entre e veja a **Área do aluno**.
-4. Teste **Esqueci minha senha**.
+2. Entre com a conta de administrador. No topo aparece **Administração**.
+3. Em **Administração**, crie uma conta de aluno de teste.
+4. Saia e entre com a conta do aluno: ele vê a **Área do aluno**, sem o link
+   de administração.
 
 ## Se der erro
 
@@ -106,8 +111,10 @@ Sem isso, o login funciona mas os links de e-mail apontam para o lugar errado.
   de ambiente faltando.
 - **Tela com erro "Supabase não configurado"**: faltou alguma variável do
   passo 3. Preencha e use **Save and redeploy**.
-- **Link do e-mail leva para `localhost`**: falta `NEXT_PUBLIC_SITE_URL` ou a
-  **Site URL** do Supabase está errada.
+- **"Defina SUPABASE_SERVICE_ROLE_KEY" na Administração**: falta a chave
+  service_role no passo 3.
+- **O link Administração não aparece**: o passo 4.3 não foi feito para essa
+  conta, ou a migração `20261204140000_admin_role.sql` não foi rodada.
 - **Erro 403 depois de publicar de novo**: faça outro **Redeploy**; a Hostinger
   recria o `.htaccess`. Não edite esse arquivo à mão.
 - O app "dorme" sem visitas e acorda na próxima, então o primeiro acesso pode

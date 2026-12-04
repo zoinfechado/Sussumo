@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { LoginForm } from "@/components/forms";
@@ -9,25 +8,16 @@ export const metadata: Metadata = { title: "Entrar" };
 
 const AVISOS: Record<string, { tone: "info" | "error"; text: string }> = {
   saiu: { tone: "info", text: "Você saiu da sua conta." },
-  "link-invalido": {
-    tone: "error",
-    text: "Este link expirou ou já foi usado. Entre com sua senha ou peça um novo link em “Esqueci minha senha”.",
-  },
 };
 
-async function LoginContent({ searchParams }: { searchParams: PageProps<"/entrar">["searchParams"] }) {
+async function Aviso({ searchParams }: { searchParams: PageProps<"/entrar">["searchParams"] }) {
   const sp = await searchParams;
   const aviso = typeof sp.aviso === "string" ? AVISOS[sp.aviso] : undefined;
-  const next = typeof sp.next === "string" ? sp.next : undefined;
+  if (!aviso) return null;
   return (
-    <>
-      {aviso ? (
-        <div style={{ marginTop: 24 }}>
-          <Notice tone={aviso.tone}>{aviso.text}</Notice>
-        </div>
-      ) : null}
-      <LoginForm next={next} />
-    </>
+    <div style={{ marginTop: 24 }}>
+      <Notice tone={aviso.tone}>{aviso.text}</Notice>
+    </div>
   );
 }
 
@@ -38,13 +28,15 @@ export default function EntrarPage({ searchParams }: PageProps<"/entrar">) {
       intro="Acesse seus cursos e certificados."
       footer={
         <>
-          Ainda não tem conta? <Link href="/cadastro">Criar conta</Link>
+          Ainda não tem acesso? As contas são criadas pela administração da
+          Sussumo.
         </>
       }
     >
-      <Suspense fallback={<LoginForm />}>
-        <LoginContent searchParams={searchParams} />
+      <Suspense fallback={null}>
+        <Aviso searchParams={searchParams} />
       </Suspense>
+      <LoginForm />
     </AuthShell>
   );
 }
