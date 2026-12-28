@@ -57,6 +57,7 @@ export type Certificate = {
   user_id: string | null;
   course_id: string | null;
   student_name: string;
+  student_cpf?: string | null;
   course_title: string;
   workload_hours: number;
   issued_at: string;

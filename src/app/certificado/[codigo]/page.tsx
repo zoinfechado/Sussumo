@@ -65,6 +65,7 @@ async function Certificate({ params }: { params: PageProps<"/certificado/[codigo
           <p className={styles.kind}>Certificado de conclusão</p>
           <p className={styles.small}>Certificamos que</p>
           <p className={styles.name}>{cert.student_name}</p>
+          {cert.student_cpf ? <p className={styles.small}>CPF {cert.student_cpf}</p> : null}
           <p className={styles.small}>concluiu o curso</p>
           <p className={styles.course}>{cert.course_title}</p>
           <p className={styles.small}>

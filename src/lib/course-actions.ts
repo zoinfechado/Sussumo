@@ -277,6 +277,55 @@ export async function unenrollStudent(fd: FormData) {
   refresh(courseId);
 }
 
+function validCpf(cpf: string) {
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+  return [9, 10].every((n) => {
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += Number(cpf[i]) * (n + 1 - i);
+    return ((sum * 10) % 11) % 10 === Number(cpf[n]);
+  });
+}
+
+/** O admin emite (ou completa com o CPF) o certificado de um aluno matriculado. */
+export async function issueCertificateAdmin(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const courseId = text(fd, "course_id");
+  const userId = text(fd, "user_id");
+  const digits = text(fd, "cpf").replace(/\D/g, "");
+  if (!validCpf(digits)) return { error: "CPF inválido. Confira os 11 números." };
+  const cpf = digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+
+  const db = createAdminClient();
+  const [{ data: course }, { data: profile }, { data: enrollment }, { data: existing }] = await Promise.all([
+    db.from("courses").select("title, workload_hours").eq("id", courseId).maybeSingle(),
+    db.from("profiles").select("full_name").eq("id", userId).maybeSingle(),
+    db.from("enrollments").select("user_id").eq("course_id", courseId).eq("user_id", userId).maybeSingle(),
+    db.from("certificates").select("id").eq("course_id", courseId).eq("user_id", userId).maybeSingle(),
+  ]);
+  if (!course || !enrollment) return { error: "Matricule o aluno antes de emitir." };
+  if (!profile?.full_name) return { error: "Este aluno está sem nome no cadastro." };
+
+  if (existing) {
+    const { error } = await db.from("certificates").update({ student_cpf: cpf }).eq("id", existing.id);
+    if (error) return { error: "Não foi possível salvar o CPF." };
+    refresh(courseId);
+    return { success: "CPF salvo no certificado que já existia." };
+  }
+
+  const { error } = await db.from("certificates").insert({
+    code: newCode(),
+    user_id: userId,
+    course_id: courseId,
+    student_name: profile.full_name,
+    student_cpf: cpf,
+    course_title: course.title,
+    workload_hours: course.workload_hours,
+  });
+  if (error) return { error: "Não foi possível emitir. Tente de novo." };
+  refresh(courseId);
+  return { success: "Certificado emitido. Veja em Certificados emitidos." };
+}
+
 export async function setCertificateRevoked(fd: FormData) {
   await requireAdmin();
   const id = text(fd, "id");

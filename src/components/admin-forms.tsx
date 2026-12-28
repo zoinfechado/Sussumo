@@ -6,6 +6,7 @@ import { startTransition, useActionState, useEffect, useState } from "react";
 import {
   createCourse,
   enrollStudent,
+  issueCertificateAdmin,
   prepareCoverUpload,
   prepareUpload,
   saveLesson,
@@ -567,6 +568,24 @@ export function EnrollForm({ courseId, students }: { courseId: string; students:
       </div>
       {state.fieldErrors?.user_id ? <p className={auth.fieldError}>{state.fieldErrors.user_id}</p> : null}
       {state.error ? <p className={auth.fieldError}>{state.error}</p> : null}
+    </form>
+  );
+}
+
+export function IssueCertificateForm({ courseId, userId }: { courseId: string; userId: string }) {
+  const [state, action] = useActionState(issueCertificateAdmin, initial);
+  return (
+    <form action={action} className={styles.inlineForm}>
+      <input type="hidden" name="course_id" value={courseId} />
+      <input type="hidden" name="user_id" value={userId} />
+      <div className={styles.inlineRow}>
+        <input name="cpf" className={styles.select} placeholder="CPF do aluno" aria-label="CPF do aluno" inputMode="numeric" required />
+        <button type="submit" className={styles.smallPrimary}>
+          Emitir certificado
+        </button>
+      </div>
+      {state.error ? <p className={auth.fieldError}>{state.error}</p> : null}
+      {state.success ? <p className={auth.hint}>{state.success}</p> : null}
     </form>
   );
 }

@@ -11,6 +11,7 @@ import {
   LessonForm,
   QuestionForm,
   QuizSettingsForm,
+  IssueCertificateForm,
 } from "@/components/admin-forms";
 import { CreateStudentForm } from "@/components/forms";
 import {
@@ -232,6 +233,7 @@ async function Content({ params, searchParams }: Pick<Props, "params" | "searchP
                             : ", questionário não feito"
                           : ""}
                       </small>
+                      <IssueCertificateForm courseId={course.id} userId={s.id} />
                     </div>
                     <form action={unenrollStudent}>
                       <input type="hidden" name="course_id" value={course.id} />
